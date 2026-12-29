@@ -1,0 +1,367 @@
+subject	person	Person		Persona	
+subject	person	Group of people		Gruppo di persone	
+subject	person	Cyclist		Ciclista	
+subject	person	Runner		Corridore	
+subject	person	Swimmer		Persona che nuota	
+subject	person	Surfer		Surfista	
+subject	person	Skier		Sciatore	
+subject	person	Climber		Arrampicatore	
+subject	person	Hiker		Escursionista	
+subject	person	Dancer		Persona che balla	
+subject	person	Musician		Musicista	
+subject	person	Football player		Calciatore	
+subject	person	Cook		Cuoco	
+subject	person	Hand		Mano	
+subject	animal	Dog		Cane	
+subject	animal	Dog		Cane	
+subject	animal	Cat		Gatto	
+subject	animal	Cat		Gatto	
+subject	animal	Horse		Cavallo	
+subject	animal	Cow		Mucca	
+subject	animal	Sheep		Pecora	
+subject	animal	Goat		Capra	
+subject	animal	Pig		Maiale	
+subject	animal	Donkey		Asino	
+subject	animal	Rabbit		Coniglio	
+subject	animal	Hamster		Criceto	
+subject	animal	Squirrel		Scoiattolo	
+subject	animal	Hedgehog		Riccio	
+subject	animal	Deer		Cervo	
+subject	animal	Fox		Volpe	
+subject	animal	Wolf		Lupo	
+subject	animal	Bear		Orso	
+subject	animal	Marmot		Marmotta	
+subject	animal	Lion		Leone	
+subject	animal	Tiger		Tigre	
+subject	animal	Elephant		Elefante	
+subject	animal	Giraffe		Giraffa	
+subject	animal	Zebra		Zebra	
+subject	animal	Monkey		Scimmia	
+subject	animal	Panda		Panda	
+subject	animal	Bird		Uccello	
+subject	animal	Seagull		Gabbiano	
+subject	animal	Pigeon		Piccione	
+subject	animal	Parrot		Pappagallo	
+subject	animal	Owl		Gufo	
+subject	animal	Bird of prey		Rapace	
+subject	animal	Duck		Anatra	
+subject	animal	Goose		Oca	
+subject	animal	Swan		Cigno	
+subject	animal	Chicken		Gallina	
+subject	animal	Peacock		Pavone	
+subject	animal	Flamingo		Fenicottero	
+subject	animal	Penguin		Pinguino	
+subject	animal	Fish		Pesce	
+subject	animal	Shark		Squalo	
+subject	animal	Dolphin		Delfino	
+subject	animal	Jellyfish		Medusa	
+subject	animal	Crab		Granchio	
+subject	animal	Starfish		Stella marina	
+subject	animal	Seashell		Conchiglia	
+subject	animal	Snail		Chiocciola	
+subject	animal	Turtle		Tartaruga	
+subject	animal	Lizard		Lucertola	
+subject	animal	Snake		Serpente	
+subject	animal	Frog		Rana	
+subject	animal	Butterfly		Farfalla	
+subject	animal	Bee		Ape	
+subject	animal	Ladybug		Coccinella	
+subject	animal	Dragonfly		Libellula	
+subject	animal	Beetle		Coleottero	
+subject	animal	Spider		Ragno	
+subject	animal	Ant		Formica	
+subject	plant	Flower		Fiore	
+subject	plant	Bouquet		Mazzo di fiori	
+subject	plant	Rose		Rosa	
+subject	plant	Sunflower		Girasole	
+subject	plant	Tulip		Tulipano	
+subject	plant	Daisy		Margherita	
+subject	plant	Orchid		Orchidea	
+subject	plant	Lavender		Lavanda	
+subject	plant	Poppy		Papavero	
+subject	plant	Cherry blossom		Fiori di ciliegio	
+subject	plant	Water lily		Ninfea	
+subject	plant	Dandelion		Soffione	
+subject	plant	Potted plant		Pianta in vaso	
+subject	plant	Cactus		Cactus	
+subject	plant	Succulent		Pianta grassa	
+subject	plant	Leaf		Foglia	
+subject	plant	Autumn leaves		Foglie d'autunno	
+subject	plant	Tree		Albero	
+subject	plant	Palm tree		Palma	
+subject	plant	Pine tree		Pino	
+subject	plant	Christmas tree		Albero di Natale	
+subject	plant	Mushroom		Fungo	
+subject	plant	Grass		Erba	
+subject	plant	Moss		Muschio	
+subject	plant	Pine cone		Pigna	
+subject	food	Dish		Piatto	
+subject	food	Pizza		Pizza	
+subject	food	Pasta		Pasta	
+subject	food	Soup		Zuppa	
+subject	food	Rice		Riso	
+subject	food	Salad		Insalata	
+subject	food	Sushi		Sushi	
+subject	food	Burger		Hamburger	
+subject	food	French fries		Patatine fritte	
+subject	food	Sandwich		Panino	
+subject	food	Bread		Pane	
+subject	food	Cheese		Formaggio	
+subject	food	Cold cuts		Salumi	
+subject	food	Meat		Carne	
+subject	food	Seafood		Frutti di mare	
+subject	food	Eggs		Uova	
+subject	food	Croissant		Cornetto	
+subject	food	Cake		Torta	
+subject	food	Cake		Torta	
+subject	food	Birthday cake		Torta di compleanno	
+subject	food	Cookies		Biscotti	
+subject	food	Donut		Ciambella	
+subject	food	Pancakes		Pancake	
+subject	food	Chocolate		Cioccolato	
+subject	food	Ice cream		Gelato	
+subject	food	Fruit		Frutta	
+subject	food	Apple		Mela	
+subject	food	Banana		Banana	
+subject	food	Orange		Arancia	
+subject	food	Lemon		Limone	
+subject	food	Strawberries		Fragole	
+subject	food	Cherries		Ciliegie	
+subject	food	Grapes		Uva	
+subject	food	Watermelon		Anguria	
+subject	food	Pineapple		Ananas	
+subject	food	Berries		Frutti di bosco	
+subject	food	Peach		Pesca	
+subject	food	Vegetables		Verdura	
+subject	food	Tomatoes		Pomodori	
+subject	food	Pumpkin		Zucca	
+subject	food	Pepper		Peperone	
+subject	food	Carrots		Carote	
+subject	food	Corn		Mais	
+subject	food	Nuts		Frutta secca	
+subject	food	Cup of coffee		Tazza di caffè	
+subject	food	Cup of coffee		Tazza di caffè	
+subject	food	Cup of coffee		Tazza di caffè	
+subject	food	Cup of tea		Tazza di tè	
+subject	food	Glass of wine		Calice di vino	
+subject	food	Beer		Birra	
+subject	food	Cocktail		Cocktail	
+subject	food	Juice		Succo	
+subject	food	Glass of water		Bicchiere d'acqua	
+subject	object	Mug		Tazza	
+subject	object	Bottle		Bottiglia	
+subject	object	Bowl		Ciotola	
+subject	object	Teapot		Teiera	
+subject	object	Moka pot		Moka	
+subject	object	Spoon		Cucchiaio	
+subject	object	Cutlery		Posate	
+subject	object	Knife		Coltello	
+subject	object	Pot		Pentola	
+subject	object	Candle		Candela	
+subject	object	Lamp		Lampada	
+subject	object	Light bulb		Lampadina	
+subject	object	Vase		Vaso	
+subject	object	Clock		Orologio da parete	
+subject	object	Watch		Orologio	
+subject	object	Chair		Sedia	
+subject	object	Armchair		Poltrona	
+subject	object	Sofa		Divano	
+subject	object	Table		Tavolo	
+subject	object	Bed		Letto	
+subject	object	Bookshelf		Libreria	
+subject	object	Mirror		Specchio	
+subject	object	Cushion		Cuscino	
+subject	object	Book		Libro	
+subject	object	Notebook		Quaderno	
+subject	object	Pencil		Matita	
+subject	object	Newspaper		Giornale	
+subject	object	Laptop		Portatile	
+subject	object	Monitor		Monitor	
+subject	object	Keyboard		Tastiera	
+subject	object	Mouse		Mouse	
+subject	object	Phone		Telefono	
+subject	object	Headphones		Cuffie	
+subject	object	Camera		Fotocamera	
+subject	object	TV		Televisore	
+subject	object	Controller		Controller	
+subject	object	Circuit board		Scheda elettronica	
+subject	object	Robot		Robot	
+subject	object	Radio		Radio	
+subject	object	Guitar		Chitarra	
+subject	object	Piano		Pianoforte	
+subject	object	Violin		Violino	
+subject	object	Drums		Batteria	
+subject	object	Vinyl record		Vinile	
+subject	object	Microphone		Microfono	
+subject	object	Painting		Quadro	
+subject	object	Poster		Poster	
+subject	object	Statue		Statua	
+subject	object	Street art		Murale	
+subject	object	Toy		Giocattolo	
+subject	object	Teddy bear		Orsacchiotto	
+subject	object	Doll		Bambola	
+subject	object	Lego bricks		Mattoncini Lego	
+subject	object	Action figure		Action figure	
+subject	object	Toy car		Macchinina	
+subject	object	Rubik's cube		Cubo di Rubik	
+subject	object	Balloon		Palloncino	
+subject	object	Gift		Regalo	
+subject	object	Christmas decorations		Addobbi di Natale	
+subject	object	Ball		Palla	
+subject	object	Football		Pallone da calcio	
+subject	object	Basketball		Pallone da basket	
+subject	object	Tennis racket		Racchetta	
+subject	object	Skateboard		Skateboard	
+subject	object	Skis		Sci	
+subject	object	Surfboard		Tavola da surf	
+subject	object	Tent		Tenda	
+subject	object	Backpack		Zaino	
+subject	object	Handbag		Borsa	
+subject	object	Suitcase		Valigia	
+subject	object	Umbrella		Ombrello	
+subject	object	Shoes		Scarpe	
+subject	object	Sneakers		Sneaker	
+subject	object	Hat		Cappello	
+subject	object	Sunglasses		Occhiali da sole	
+subject	object	Glasses		Occhiali	
+subject	object	Jewellery		Gioielli	
+subject	object	Ring		Anello	
+subject	object	Dress		Vestito	
+subject	object	T-shirt		Maglietta	
+subject	object	Jacket		Giacca	
+subject	object	Keys		Chiavi	
+subject	object	Money		Denaro	
+subject	object	Tool		Attrezzo	
+subject	object	Scissors		Forbici	
+subject	object	Make-up		Trucchi	
+subject	object	Perfume		Profumo	
+subject	object	Basket		Cesto	
+subject	object	Bench		Panchina	
+subject	object	Street lamp		Lampione	
+subject	object	Traffic light		Semaforo	
+subject	object	Road sign		Cartello stradale	
+subject	object	Sign		Insegna	
+subject	object	Flag		Bandiera	
+subject	object	Door		Porta	
+subject	object	Window		Finestra	
+subject	object	Staircase		Scala	
+subject	object	Fence		Recinto	
+subject	object	Fire		Fuoco	
+subject	object	Fireworks		Fuochi d'artificio	
+subject	object	Rock		Roccia	
+subject	object	Bin		Cestino	
+subject	object	Box		Scatola	
+subject	vehicle	Car		Auto	
+subject	vehicle	Vintage car		Auto d'epoca	
+subject	vehicle	Sports car		Auto sportiva	
+subject	vehicle	Motorcycle		Moto	
+subject	vehicle	Scooter		Scooter	
+subject	vehicle	Bicycle		Bicicletta	
+subject	vehicle	Kick scooter		Monopattino	
+subject	vehicle	Bus		Autobus	
+subject	vehicle	Truck		Camion	
+subject	vehicle	Van		Furgone	
+subject	vehicle	Tractor		Trattore	
+subject	vehicle	Train		Treno	
+subject	vehicle	Tram		Tram	
+subject	vehicle	Cable car		Funivia	
+subject	vehicle	Boat		Barca	
+subject	vehicle	Sailboat		Barca a vela	
+subject	vehicle	Ship		Nave	
+subject	vehicle	Airplane		Aereo	
+subject	vehicle	Helicopter		Elicottero	
+subject	vehicle	Hot-air balloon		Mongolfiera	
+subject	vehicle	Rocket		Razzo	
+subject	view	Building		Edificio	
+subject	view	Skyscraper		Grattacielo	
+subject	view	House		Casa	
+subject	view	Church		Chiesa	
+subject	view	Castle		Castello	
+subject	view	Tower		Torre	
+subject	view	Bridge		Ponte	
+subject	view	Lighthouse		Faro	
+subject	view	Windmill		Mulino	
+subject	view	Fountain		Fontana	
+subject	view	Ruins		Rovine	
+subject	view	Mountain		Montagna	
+subject	view	Mountain		Montagna	
+subject	view	Waterfall		Cascata	
+subject	view	Waves		Onde	
+subject	view	Moon		Luna	
+subject	view	Sunset		Tramonto	
+subject	view	Clouds		Nuvole	
+subject	view	Rainbow		Arcobaleno	
+subject	view	Starry sky		Cielo stellato	
+subject	view	Road		Strada	
+scene		Beach	on the beach	Spiaggia	in spiaggia
+scene		Sea	by the sea	Mare	al mare
+scene		Beach at sunset	on the beach at sunset	Spiaggia al tramonto	in spiaggia al tramonto
+scene		Lake	by the lake	Lago	al lago
+scene		River	by the river	Fiume	sul fiume
+scene		Waterfall	by the waterfall	Cascata	alla cascata
+scene		Swimming pool	at the pool	Piscina	in piscina
+scene		Underwater	underwater	Mondo sommerso	sott'acqua
+scene		Harbour	at the harbour	Porto	al porto
+scene		Mountains	in the mountains	Montagna	in montagna
+scene		Snow	in the snow	Neve	sulla neve
+scene		Forest	in the woods	Bosco	nel bosco
+scene		Autumn forest	in the autumn woods	Bosco in autunno	nel bosco in autunno
+scene		Meadow	in the meadow	Prato	sul prato
+scene		Field of flowers	among the flowers	Campo fiorito	tra i fiori
+scene		Fields	in the fields	Campi	nei campi
+scene		Vineyard	in the vineyard	Vigneto	nel vigneto
+scene		Countryside	in the countryside	Campagna	in campagna
+scene		Garden	in the garden	Giardino	in giardino
+scene		Park	in the park	Parco	al parco
+scene		Playground	at the playground	Parco giochi	al parco giochi
+scene		Street	in the street	Strada	in strada
+scene		City at night	in the city at night	Città di notte	in città di notte
+scene		Skyline	with the city skyline	Panorama della città	con la città sullo sfondo
+scene		Old town	in the old town	Centro storico	nel centro storico
+scene		Square	in the square	Piazza	in piazza
+scene		Village	in the village	Paese	in paese
+scene		Country road	on the road	Strada di campagna	lungo la strada
+scene		Car park	in the car park	Parcheggio	nel parcheggio
+scene		Market	at the market	Mercato	al mercato
+scene		Terrace	on the terrace	Terrazza	in terrazza
+scene		Sky	in the sky	Cielo	nel cielo
+scene		Sunset	at sunset	Tramonto	al tramonto
+scene		Starry sky	under the stars	Cielo stellato	sotto le stelle
+scene		Rain	in the rain	Pioggia	sotto la pioggia
+scene		Fog	in the fog	Nebbia	nella nebbia
+scene		Living room	in the living room	Soggiorno	in soggiorno
+scene		Kitchen	in the kitchen	Cucina	in cucina
+scene		Dining table	at the table	Tavola	a tavola
+scene		Bedroom	in the bedroom	Camera da letto	in camera
+scene		Bathroom	in the bathroom	Bagno	in bagno
+scene		Desk	on the desk	Scrivania	alla scrivania
+scene		Office	at the office	Ufficio	in ufficio
+scene		Classroom	in the classroom	Aula	in aula
+scene		Library	in the library	Biblioteca	in biblioteca
+scene		Restaurant	at the restaurant	Ristorante	al ristorante
+scene		Café	at the café	Bar	al bar
+scene		Shop	in the shop	Negozio	in negozio
+scene		Supermarket	at the supermarket	Supermercato	al supermercato
+scene		Church interior	in church	Interno di chiesa	in chiesa
+scene		Concert	at the concert	Concerto	al concerto
+scene		Gym	at the gym	Palestra	in palestra
+scene		Stadium	at the stadium	Stadio	allo stadio
+scene		Sports field	on the pitch	Campo sportivo	al campo sportivo
+scene		Station	at the station	Stazione	in stazione
+scene		Airport	at the airport	Aeroporto	in aeroporto
+scene		Inside a car	in the car	Interno auto	in auto
+scene					
+scene					
+scene					
+scene					
+scene					
+scene					
+scene					
+scene					
+scene					
+scene					
+scene					
+scene					
+scene					
+scene					
+scene					

@@ -20,6 +20,8 @@ Open source, free, fully offline.
 | <img src="docs/mira.jpg" width="200" alt="The coach shows the frame to reach"> | <img src="docs/aggancio.jpg" width="200" alt="Framing reached, zoom applied"> | <img src="docs/stili.jpg" width="200" alt="Black and white look, live"> | <img src="docs/modifica.jpg" width="200" alt="Photo with instant frame and date"> |
 
 - 🎯 **Coach** – up to 3 framings per scene, each with the reason behind it
+- 💬 **Says what it sees** – "Cup of coffee at the café" – and stays silent when unsure
+- 🔭 **Precise zoom** up to 10×, aimed in two steps, focused on the subject
 - 👆 **Touch your subject** and the coach composes around it, whatever it is (long press only focuses)
 - 🧠 **Optional extra model** ([U²-Net](https://huggingface.co/wasi-master/u2netp-tflite)) for any kind of subject: download it with the browser from
   Settings, then install the file. The app checks it before using it
@@ -42,5 +44,5 @@ JDK 17+ and Android SDK 36.
 ./gradlew :core:test :app:testDebugUnitTest
 ```
 
-[Apache 2.0](LICENSE) © 2026 Matthias Peterlini. Bundled models by Google MediaPipe (Apache 2.0). Coffee photo by Rachel
+[Apache 2.0](LICENSE) © 2026 Matthias Peterlini. Bundled models by Google MediaPipe (Apache 2.0) and Microsoft TinyCLIP (MIT). Coffee photo by Rachel
 Michetti (CC0). Inspired by the idea of [Pearl Camera](https://pearl.camera/) for iPhone; independent and not affiliated.

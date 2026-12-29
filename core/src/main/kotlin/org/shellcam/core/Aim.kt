@@ -9,7 +9,10 @@ enum class Direction { LEFT, RIGHT, UP, DOWN, HOLD }
 sealed interface AimState {
     /** @property target the framing in current-frame coordinates. @property hold 0..1 progress towards the lock. */
     data class Aiming(val target: Box, val direction: Direction, val hold: Float) : AimState
-    data class Locked(val zoom: Float) : AimState
+    /** On target. @property target the framing in the current frame; [zoom] fills the picture with it. */
+    data class Locked(val target: Box) : AimState {
+        val zoom get() = max(1f, 1 / target.width)
+    }
     data object Lost : AimState
 }
 
@@ -48,7 +51,7 @@ class AimSession(
         }
         if (onTargetSince < 0) onTargetSince = nowMillis
         val hold = (nowMillis - onTargetSince) / holdMillis.toFloat()
-        if (hold >= 1f) return AimState.Locked(max(1f, 1 / target.width)).also { finished = it }
+        if (hold >= 1f) return AimState.Locked(target).also { finished = it }
         return AimState.Aiming(target, Direction.HOLD, hold)
     }
 
@@ -58,6 +61,25 @@ class AimSession(
         return when {
             abs(dx) >= abs(dy) -> if (dx > 0) Direction.RIGHT else Direction.LEFT
             else -> if (dy > 0) Direction.DOWN else Direction.UP
+        }
+    }
+}
+
+/**
+ * A far target is approached in two steps: hand shake that is invisible at 1x would ruin the framing at 6x.
+ * After the first lock the lens zooms by [factor], and aiming goes on around [box] in the closer view.
+ */
+data class Approach(val factor: Float, val box: Box) {
+    companion object {
+        private const val DIRECT = 2.2f
+        private const val SHARE = 0.62f
+
+        /** Null when a single zoom is precise enough. */
+        fun plan(target: Box): Approach? {
+            if (1 / target.width <= DIRECT) return null
+            val f = SHARE / target.width
+            fun near(v: Float) = 0.5f + (v - 0.5f) * f
+            return Approach(f, Box(near(target.left), near(target.top), near(target.right), near(target.bottom)))
         }
     }
 }

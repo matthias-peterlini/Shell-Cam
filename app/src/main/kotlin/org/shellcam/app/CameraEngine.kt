@@ -26,6 +26,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.math.min
 
 /** What the coach is doing; drives the overlay. */
 sealed interface Coach {
@@ -63,20 +64,31 @@ class CameraEngine(
     var seriesProgress by mutableStateOf<Int?>(null); private set
     var error by mutableStateOf<Int?>(null)
     var shots by mutableStateOf<List<Shot>>(emptyList()); private set
+    /** What is in the current idea, in words, when the coach is sure enough. */
+    var description by mutableStateOf<String?>(null); private set
 
     private val analysisThread = Executors.newSingleThreadExecutor()
     @OptIn(ExperimentalCoroutinesApi::class)
     private val exports = Dispatchers.IO.limitedParallelism(1)
     private val reader = SceneReader(context, models)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val describing = Dispatchers.Default.limitedParallelism(1)
+    private val lazyDescriber = lazy { SceneDescriber(context) }
+    private val describer by lazyDescriber
+    private var descriptions = emptyMap<Shot, String>()
     private var camera: Camera? = null
     private var capture: ImageCapture? = null
     private var shotIndex = 0
     private var reference: LumaFrame? = null
+
+    /** Zoom chosen by the user: scans happen there, and the coach goes back to it. */
+    private var baseZoom = 1f
+    private var coachZoomed = false
     private var shooting: Job? = null
     private var binding: Job? = null
 
     // Written on the main thread, read on the analysis thread.
-    private class Round(val id: Int, val session: AimSession?, val tap: PointF? = null)
+    private class Round(val id: Int, val session: AimSession?, val tap: PointF? = null, val notBefore: Long = 0, val closer: Boolean = false)
     @Volatile private var round: Round? = null
     private var roundId = 0
 
@@ -149,6 +161,7 @@ class CameraEngine(
     private fun selector() = if (front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
 
     fun flip(owner: LifecycleOwner) {
+        coachZoomed = false
         stopCoach()
         stopSeries()
         front = !front
@@ -162,6 +175,7 @@ class CameraEngine(
 
     /** User-driven zoom: the scanned scene no longer matches, so coaching stops. */
     fun zoomTo(ratio: Float) {
+        coachZoomed = false
         stopCoach()
         applyZoom(ratio)
     }
@@ -190,8 +204,11 @@ class CameraEngine(
         if (camera == null || coach is Coach.Scanning) return
         // After a lock we are zoomed in on the previous idea: go back out to see the scene,
         // unless the user is pointing at something in the picture as it is now.
-        val settle = if (at == null && coach == Coach.Locked && zoom > 1.05f) { applyZoom(1f); 600L } else 0L
+        val settle = if (at == null) backToBase() else 0L
+        coachZoomed = false
+        baseZoom = if (settle > 0) baseZoom else zoom
         shots = emptyList()
+        description = null
         coach = Coach.Scanning(at)
         val id = ++roundId
         round = null
@@ -201,24 +218,56 @@ class CameraEngine(
         }
     }
 
+    /** Undoes the coach's own zoom. Returns how long the picture needs to settle, in milliseconds. */
+    private fun backToBase(): Long {
+        if (!coachZoomed) return 0
+        coachZoomed = false
+        applyZoom(baseZoom)
+        return SETTLE
+    }
+
     fun nextIdea() {
         val ref = reference ?: return
         if (shots.size < 2) return
         shotIndex = (shotIndex + 1) % shots.size
-        startAiming(ref)
+        startAiming(ref, backToBase())
     }
 
     fun stopCoach() {
         roundId++
         round = null
         shots = emptyList()
+        description = null
+        // Interrupted half way to a close-up. A finished one keeps its zoom, for more photos.
+        if (coach is Coach.Aiming) backToBase()
         coach = Coach.Idle
     }
 
-    private fun startAiming(ref: LumaFrame) {
+    private fun startAiming(ref: LumaFrame, settle: Long = 0) {
         val shot = shots[shotIndex]
+        description = descriptions[shot]
         coach = Coach.Aiming(display(shot.box), Direction.HOLD, 0f, shot.reason)
-        round = Round(++roundId, AimSession(ref, shot))
+        round = Round(++roundId, AimSession(ref, shot), notBefore = SystemClock.elapsedRealtime() + settle)
+    }
+
+    /** Runs beside the aiming, so that words never delay the picture. */
+    private fun describe(frame: Bitmap, reading: Reading) {
+        descriptions = emptyMap()
+        if (!settings.describe) return
+        scope.launch {
+            val found = withContext(describing) {
+                try {
+                    describer.describe(frame, reading.shots, reading.faces)
+                } catch (e: Exception) {
+                    Log.w(TAG, "no description", e); emptyMap()
+                } catch (e: LinkageError) {
+                    Log.w(TAG, "no description", e); emptyMap()
+                }
+            }
+            if (shots !== reading.shots) return@launch // another scan has started
+            descriptions = found
+            description = found[shots[shotIndex]]
+        }
     }
 
     /** Selfie previews are mirrored; analysis frames are not. */
@@ -232,19 +281,29 @@ class CameraEngine(
                 if (round === r) round = null
                 val bitmap = image.upright()
                 val luma = bitmap.luma()
-                val headroom = (maxZoom / zoom).coerceIn(1f, 4f)
+                // Beyond 10x phones mostly enlarge pixels.
+                val headroom = (min(maxZoom, 10f) / zoom).coerceIn(1f, 6f)
                 val found = reader.read(bitmap, headroom, r.tap)
                 scope.launch {
                     if (r.id != roundId) return@launch
-                    if (found.isEmpty()) { coach = Coach.Problem(R.string.no_scan); return@launch }
+                    if (found.shots.isEmpty()) { coach = Coach.Problem(R.string.no_scan); return@launch }
                     reference = luma
-                    shots = found
+                    shots = found.shots
                     shotIndex = 0
+                    describe(bitmap, found)
                     startAiming(luma)
                 }
-            } else {
-                val state = r.session.update(image.upright().luma(), SystemClock.elapsedRealtime())
-                scope.launch { if (r.id == roundId) onAim(r.session, state) }
+            } else if (SystemClock.elapsedRealtime() >= r.notBefore) {
+                val bitmap = image.upright()
+                val state = r.session.update(bitmap.luma(), SystemClock.elapsedRealtime())
+                val step = if (state is AimState.Locked && !r.closer) Approach.plan(state.target) else null
+                if (step == null) scope.launch { if (r.id == roundId) onAim(r.session, state) }
+                else {
+                    // What the closer view will look like, cut from this frame: the new reference.
+                    if (round === r) round = null
+                    val near = bitmap.center(1 / step.factor).luma()
+                    scope.launch { if (r.id == roundId) approach(step, near, r.session.shot) }
+                }
             }
         } catch (e: Exception) {
             Log.e(TAG, "analysis failed", e)
@@ -254,6 +313,25 @@ class CameraEngine(
         } finally {
             image.close()
         }
+    }
+
+    /** Half way: zoom in, then let the user refine the aim in the closer view. */
+    private fun approach(step: Approach, near: LumaFrame, shot: Shot) {
+        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        coachZoomed = true
+        applyZoom(zoom * step.factor)
+        coach = Coach.Aiming(display(step.box), Direction.HOLD, 0f, shot.reason)
+        round = Round(++roundId, AimSession(near, shot.copy(box = step.box)),
+            notBefore = SystemClock.elapsedRealtime() + SETTLE, closer = true)
+    }
+
+    /** Focus and exposure on the subject itself, wherever it sits in the final picture. */
+    private fun focusOn(shot: Shot) {
+        if (shot.subject == null) return
+        val original = shots.getOrNull(shotIndex)?.box ?: return
+        val x = ((shot.focusX - original.left) / original.width).coerceIn(0.05f, 0.95f)
+        val y = ((shot.focusY - original.top) / original.height).coerceIn(0.05f, 0.95f)
+        focus((if (front) 1 - x else x) * view.width, y * view.height)
     }
 
     private fun onAim(session: AimSession, state: AimState) {
@@ -273,9 +351,14 @@ class CameraEngine(
                 round = null
                 coach = Coach.Locked
                 view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                coachZoomed = true
                 applyZoom(zoom * state.zoom)
-                if (settings.autoShoot) scope.launch {
-                    delay(700) // let zoom, focus and exposure settle
+                scope.launch {
+                    delay(300) // the lens must get there before it can focus
+                    if (id != roundId) return@launch
+                    focusOn(session.shot)
+                    if (!settings.autoShoot) return@launch
+                    delay(900) // focus and exposure
                     if (id == roundId) shoot()
                 }
             }
@@ -288,6 +371,12 @@ class CameraEngine(
         val c = cropRect
         return if (c.width() == full.width && c.height() == full.height) full
         else Bitmap.createBitmap(full, c.left, c.top, c.width(), c.height())
+    }
+
+    private fun Bitmap.center(share: Float): Bitmap {
+        val w = (width * share).toInt().coerceIn(16, width)
+        val h = (height * share).toInt().coerceIn(16, height)
+        return Bitmap.createBitmap(this, (width - w) / 2, (height - h) / 2, w, h)
     }
 
     private fun Bitmap.luma(): LumaFrame {
@@ -369,11 +458,15 @@ class CameraEngine(
         roundId++
         round = null
         analysisThread.execute { reader.close() }
+        // Queued after any description still being worked out.
+        describing.asExecutor().execute { if (lazyDescriber.isInitialized()) describer.close() }
         analysisThread.shutdown()
     }
 
     private companion object {
         const val TAG = "ShellCam"
+        /** Time for a zoom change to show up in the frames. */
+        const val SETTLE = 600L
         const val TRACK_WIDTH = 96
         const val TRACK_HEIGHT = 128
     }

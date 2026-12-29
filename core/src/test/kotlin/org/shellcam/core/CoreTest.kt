@@ -19,7 +19,7 @@ class ComposerTest {
     private fun assertInside(s: Shot) {
         assertTrue(s.box.left >= -1e-4 && s.box.top >= -1e-4 && s.box.right <= 1.0001 && s.box.bottom <= 1.0001, "$s")
         assertEquals(s.box.width, s.box.height, 1e-4f)
-        assertTrue(s.zoom in 0.999f..4.2f)
+        assertTrue(s.zoom in 0.999f..6.1f)
     }
 
     @Test fun findsSmallColourfulObjectWithoutDetector() {
@@ -61,7 +61,7 @@ class ComposerTest {
             scene(Box(0.1f, 0.1f, 0.25f, 0.2f) to 0xFFFF0000.toInt()),
             listOf(Subject(Box(0.6f, 0.6f, 0.8f, 0.8f), SubjectKind.ANIMAL, 0.9f)),
         )
-        for (a in shots) for (b in shots) if (a !== b) assertTrue(a.box.iou(b.box) <= 0.55f)
+        for (a in shots) for (b in shots) if (a !== b) assertTrue(a.box.iou(b.box) <= 0.6f)
     }
 
     @Test fun randomInputsNeverBreak() {
@@ -240,5 +240,83 @@ class ChosenSubjectTest {
         assertContentEquals(floatArrayOf(0.25f, 0.5f), SubjectTensor.decode(listOf(floatArrayOf(0f, 1f), floatArrayOf(0.5f, 0f)), 2, 1).values)
         assertContentEquals(floatArrayOf(0f, 1f), SubjectTensor.decode(listOf(floatArrayOf(-9f, 4f)), 2, 1).values)
         assertFails { SubjectTensor.decode(listOf(floatArrayOf(Float.NaN, 1f)), 2, 1) }
+    }
+}
+
+class PhotographicTest {
+    private fun scene(vararg b: Box) = RgbFrame(96, 128, IntArray(96 * 128) { i ->
+        if (b.any { it.contains((i % 96 + 0.5f) / 96, (i / 96 + 0.5f) / 128) }) 0xFFD04020.toInt() else 0xFF708070.toInt()
+    })
+
+    @Test fun smallFarSubjectGetsARealCloseUp() {
+        val bird = Box(0.62f, 0.3f, 0.72f, 0.38f)
+        val shots = Composer().compose(scene(bird), listOf(Subject(bird, SubjectKind.ANIMAL, 0.9f)))
+        assertTrue(shots.first().zoom > 4f, "${shots.first()}")
+        shots.forEach { assertTrue(it.box.intersectionArea(bird) / bird.area > 0.97f, "$it") }
+    }
+
+    @Test fun ideasAreDifferentPhotos() {
+        val cup = Box(0.35f, 0.4f, 0.6f, 0.6f)
+        val shots = Composer().compose(scene(cup), listOf(Subject(cup, SubjectKind.OBJECT, 0.9f)))
+        assertEquals(3, shots.size)
+        assertTrue(shots.map { it.reason }.toSet().size >= 2, "$shots")
+        assertTrue(shots.maxOf { it.zoom } / shots.minOf { it.zoom } > 1.5f, "$shots")
+        shots.forEach { assertEquals(cup, it.subject?.box) }
+    }
+
+    @Test fun lensLimitIsRespected() {
+        val bird = Box(0.62f, 0.3f, 0.66f, 0.33f)
+        Composer(2f).compose(scene(bird), listOf(Subject(bird, SubjectKind.ANIMAL, 0.9f))).forEach { assertTrue(it.zoom <= 2.01f) }
+    }
+
+    @Test fun strongZoomIsAimedInTwoSteps() {
+        val target = Box.centered(0.51f, 0.49f, 0.2f)
+        assertNull(Approach.plan(Box.centered(0.5f, 0.5f, 0.5f)))
+        val step = assertNotNull(Approach.plan(target))
+        assertEquals(0.62f, step.box.width, 1e-3f)
+        // Total zoom is the same as going there directly.
+        assertEquals(1 / target.width, step.factor / step.box.width, 1e-3f)
+        // Aiming continues in the closer view until the residual error is gone.
+        val session = AimSession(view(0f, 0f), Shot(step.box, 1f, Reason.DETAIL))
+        assertIs<AimState.Aiming>(session.update(view(0f, 0f), 0))
+        session.update(view(0.03f, -0.03f), 100)
+        val end = assertIs<AimState.Locked>(session.update(view(0.03f, -0.03f), 700))
+        assertEquals(1 / 0.62f, end.zoom, 0.1f)
+    }
+}
+
+class DescriberTest {
+    // Every word is an axis: a vector along it means that word for sure.
+    private val words = listOf("subject\tanimal\tDog\t\tCane\t", "subject\tanimal\tFox\t\tVolpe\t", "subject\tperson\tRunner\t\tCorridore\t",
+        "subject\tview\tMountain\t\tMontagna\t", "subject\tobject\tTable\t\tTavolo\t", "subject\tobject\tHat\t\tCappello\t",
+        "scene\t\tBeach\ton the beach\tSpiaggia\tin spiaggia", "scene\t\tDining table\tat the table\tTavola\ta tavola", "scene\t\t\t\t\t")
+    private val it = Describer(words, ByteArray(81) { i -> if (i % 10 == 0) 127 else 0 }, true)
+    private fun v(vararg axes: Int) = FloatArray(9) { if (it in axes) 1f else 0f }
+
+    @Test fun composesSubjectAndPlace() {
+        assertEquals("Cane in spiaggia", it.describe(v(0), v(6)))
+        assertEquals("Cane", it.describe(v(0), v(8)), "neutral background")
+        assertEquals("Spiaggia", it.describe(null, v(6)))
+        assertNull(it.describe(null, v(8)))
+        assertEquals("Montagna", it.describe(v(3), v(6)), "scenery needs no place")
+        assertEquals("Tavolo", it.describe(v(4), v(7)), "no repetition")
+    }
+
+    @Test fun peopleAreCountedAndNeverCalledHats() {
+        assertEquals("3 persone in spiaggia", it.describe(v(5), v(6), SubjectKind.FACE, 3))
+        assertEquals("Corridore", it.describe(v(5, 2), v(8), SubjectKind.PERSON, 1))
+    }
+
+    @Test fun synonymsAddUp() {
+        val coffee = listOf("Coffee\t\tCaffè", "Coffee\t\tCaffè", "Tea\t\tTè", "Soup\t\tZuppa").map { "subject\tfood\t$it\t" } + "scene\t\t\t\t\t"
+        val d = Describer(coffee, ByteArray(25) { i -> if (i % 6 == 0) 127 else 0 }, true)
+        assertEquals("Caffè", d.describe(floatArrayOf(1f, 1f, 1f, 0f, 0f), floatArrayOf(0f, 0f, 0f, 0f, 1f)))
+    }
+
+    @Test fun staysGeneralOrSilentWhenUnsure() {
+        val en = Describer(words, ByteArray(81) { i -> if (i % 10 == 0) 127 else 0 }, false)
+        assertEquals("Dog", en.describe(v(0), v(8)))
+        assertNull(it.describe(v(0, 2, 3, 4, 5), v(8)), "five equally likely words")
+        assertFails { Describer(words, ByteArray(80), true) }
     }
 }

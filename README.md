@@ -35,7 +35,9 @@ Non ti convince? *Un'altra idea* propone un'inquadratura diversa. Tieni premuto 
 
 ## Cosa c'è dentro
 
-- 🎯 **Coach** – fino a 3 idee per scena, ognuna con il suo perché
+- 🎯 **Coach** – fino a 3 idee per scena: classica, primo piano o soggetto che respira, ognuna con il suo perché
+- 🔭 **Zoom preciso** – per i soggetti lontani ti avvicina in due tempi, fino a 10×, e mette a fuoco il soggetto
+- 💬 **Dice cosa vede** – "Tazza di caffè al bar", "Capra nel bosco". Se non è sicura, tace
 - 👆 **Tocca il soggetto** – un fiore, una statua, un cucchiaino: scegli tu attorno a cosa comporre
 - 🧠 **Modello aggiuntivo** – facoltativo, per riconoscere meglio qualsiasi soggetto
 - 🎞️ **10 stili** – intensità regolabile, visibili dal vivo prima di scattare
@@ -92,6 +94,9 @@ flowchart LR
   copre le scene che i modelli non conoscono. Quando tocchi il soggetto, MagicTouch ne ricava il contorno.
 - **Composizione** – ogni inquadratura riceve un punteggio: regola dei terzi, spazio sopra la testa, dimensione del soggetto,
   soggetti tagliati, distrazioni ai bordi, zoom eccessivo.
+- **Descrizione** – TinyCLIP confronta l'immagine con circa 290 soggetti e 60 luoghi scelti da noi. Per aggiungere parole
+  basta modificare [`tools/subjects.tsv`](tools/subjects.tsv) o [`tools/scenes.tsv`](tools/scenes.tsv) e rilanciare
+  [`tools/build_describer.py`](tools/build_describer.py).
 - **Mira** – ogni fotogramma è confrontato con quello analizzato all'inizio, così il riquadro non va alla deriva.
 
 ## Compilare
@@ -123,6 +128,7 @@ Idee e pull request sono benvenute.
 ## Licenza e crediti
 
 [Apache 2.0](LICENSE) © 2026 Matthias Peterlini. I modelli in `app/src/main/assets` sono di Google MediaPipe (Apache 2.0).
+Le descrizioni usano [TinyCLIP](https://huggingface.co/wkcn/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M) di Microsoft (MIT).
 U²-Net, scaricabile a parte, è di Xuebin Qin e altri (Apache 2.0). La foto del caffè nelle schermate è di Rachel Michetti (CC0).
 
 Ispirata all'idea di [Pearl Camera](https://pearl.camera/) per iPhone. Progetto indipendente, non affiliato, senza codice né

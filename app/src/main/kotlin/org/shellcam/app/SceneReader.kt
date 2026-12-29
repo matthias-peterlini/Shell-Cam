@@ -17,6 +17,9 @@ import java.io.File
 import java.nio.ByteOrder
 import kotlin.math.max
 
+/** What the coach found. @property faces boxes of every face, to count people. */
+class Reading(val shots: List<Shot>, val faces: List<Box>)
+
 /** Turns one camera frame into framing suggestions, entirely on the device. Single-thread use. */
 class SceneReader(context: Context, private val models: ModelStore) {
     private val app = context.applicationContext
@@ -60,7 +63,7 @@ class SceneReader(context: Context, private val models: ModelStore) {
     }
 
     /** @param tap the point the user touched on the subject, or null to let the coach choose. */
-    fun read(frame: Bitmap, maxZoom: Float, tap: PointF? = null): List<Shot> {
+    fun read(frame: Bitmap, maxZoom: Float, tap: PointF? = null): Reading {
         val subjects = ArrayList<Subject>()
         val image = BitmapImageBuilder(frame).build()
         attempt { faces?.detect(image) }?.detections()?.forEach { d ->
@@ -74,13 +77,14 @@ class SceneReader(context: Context, private val models: ModelStore) {
         val small = Bitmap.createScaledBitmap(frame, SCAN_WIDTH, SCAN_WIDTH * frame.height / frame.width, true)
         val pixels = IntArray(small.width * small.height)
         small.getPixels(pixels, 0, small.width, 0, 0, small.width, small.height)
+        val people = subjects.filter { it.kind == SubjectKind.FACE }.map { it.box }
         val scene = RgbFrame(small.width, small.height, pixels)
         if (tap != null) {
             val chosen = subjectAt(tap.x, tap.y, attempt { segment(image, tap) }, subjects)
-            return Composer(maxZoom).compose(scene, subjects, chosen)
+            return Reading(Composer(maxZoom).compose(scene, subjects, chosen), people)
         }
         attempt { extra()?.find(frame)?.mainRegion() }?.let { subjects += Subject(it, SubjectKind.SALIENT, 0.9f) }
-        return Composer(maxZoom).compose(scene, subjects)
+        return Reading(Composer(maxZoom).compose(scene, subjects), people)
     }
 
     private fun segment(image: MPImage, tap: PointF): Mask? {

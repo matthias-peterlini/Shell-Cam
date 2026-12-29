@@ -39,6 +39,7 @@ class Settings(context: Context) {
     private var recipeState by mutableStateOf(Recipe.decode(prefs.getString("recipe", null)))
     private var autoShootState by mutableStateOf(prefs.getBoolean("autoShoot", false))
     private var tapState by mutableStateOf(prefs.getBoolean("tapSubject", true))
+    private var describeState by mutableStateOf(prefs.getBoolean("describe", true))
     private var gridState by mutableStateOf(prefs.getBoolean("grid", true))
     private var countState by mutableStateOf(prefs.getInt("seriesCount", 1))
     private var intervalState by mutableStateOf(prefs.getInt("seriesInterval", 2))
@@ -53,6 +54,10 @@ class Settings(context: Context) {
     var tapSubject: Boolean
         get() = tapState
         set(v) { tapState = v; prefs.edit().putBoolean("tapSubject", v).apply() }
+    /** Say what is in the picture. */
+    var describe: Boolean
+        get() = describeState
+        set(v) { describeState = v; prefs.edit().putBoolean("describe", v).apply() }
     var grid: Boolean
         get() = gridState
         set(v) { gridState = v; prefs.edit().putBoolean("grid", v).apply() }

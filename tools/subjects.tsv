@@ -1,0 +1,296 @@
+# group	prompt	English	Italian      (group "view" is scenery: shown without a place; same name = same thing)
+person	a person	Person	Persona
+person	a group of people	Group of people	Gruppo di persone
+person	a cyclist riding a bicycle	Cyclist	Ciclista
+person	a person running	Runner	Corridore
+person	a person swimming	Swimmer	Persona che nuota
+person	a surfer on a wave	Surfer	Surfista
+person	a skier on the snow	Skier	Sciatore
+person	a person climbing a rock	Climber	Arrampicatore
+person	a hiker with a backpack	Hiker	Escursionista
+person	a person dancing	Dancer	Persona che balla
+person	a musician playing an instrument	Musician	Musicista
+person	a football player	Football player	Calciatore
+person	a cook preparing food	Cook	Cuoco
+person	a hand	Hand	Mano
+animal	a dog	Dog	Cane
+animal	a puppy	Dog	Cane
+animal	a kitten	Cat	Gatto
+animal	a cat	Cat	Gatto
+animal	a horse	Horse	Cavallo
+animal	a cow	Cow	Mucca
+animal	a sheep	Sheep	Pecora
+animal	a goat	Goat	Capra
+animal	a pig	Pig	Maiale
+animal	a donkey	Donkey	Asino
+animal	a rabbit	Rabbit	Coniglio
+animal	a hamster	Hamster	Criceto
+animal	a squirrel	Squirrel	Scoiattolo
+animal	a hedgehog	Hedgehog	Riccio
+animal	a deer	Deer	Cervo
+animal	a fox	Fox	Volpe
+animal	a wolf	Wolf	Lupo
+animal	a bear	Bear	Orso
+animal	a marmot	Marmot	Marmotta
+animal	a lion	Lion	Leone
+animal	a tiger	Tiger	Tigre
+animal	an elephant	Elephant	Elefante
+animal	a giraffe	Giraffe	Giraffa
+animal	a zebra	Zebra	Zebra
+animal	a monkey	Monkey	Scimmia
+animal	a panda	Panda	Panda
+animal	a bird	Bird	Uccello
+animal	a seagull	Seagull	Gabbiano
+animal	a pigeon	Pigeon	Piccione
+animal	a parrot	Parrot	Pappagallo
+animal	an owl	Owl	Gufo
+animal	an eagle or hawk	Bird of prey	Rapace
+animal	a duck	Duck	Anatra
+animal	a goose	Goose	Oca
+animal	a swan	Swan	Cigno
+animal	a chicken or rooster	Chicken	Gallina
+animal	a peacock	Peacock	Pavone
+animal	a flamingo	Flamingo	Fenicottero
+animal	a penguin	Penguin	Pinguino
+animal	a fish	Fish	Pesce
+animal	a shark	Shark	Squalo
+animal	a dolphin	Dolphin	Delfino
+animal	a jellyfish	Jellyfish	Medusa
+animal	a crab	Crab	Granchio
+animal	a starfish	Starfish	Stella marina
+animal	a seashell	Seashell	Conchiglia
+animal	a snail	Snail	Chiocciola
+animal	a turtle	Turtle	Tartaruga
+animal	a lizard	Lizard	Lucertola
+animal	a snake	Snake	Serpente
+animal	a frog	Frog	Rana
+animal	a butterfly	Butterfly	Farfalla
+animal	a bee	Bee	Ape
+animal	a ladybug	Ladybug	Coccinella
+animal	a dragonfly	Dragonfly	Libellula
+animal	a beetle	Beetle	Coleottero
+animal	a spider	Spider	Ragno
+animal	an ant	Ant	Formica
+plant	a flower	Flower	Fiore
+plant	a bouquet of flowers	Bouquet	Mazzo di fiori
+plant	a rose	Rose	Rosa
+plant	a sunflower	Sunflower	Girasole
+plant	a tulip	Tulip	Tulipano
+plant	a daisy	Daisy	Margherita
+plant	an orchid	Orchid	Orchidea
+plant	lavender flowers	Lavender	Lavanda
+plant	a poppy	Poppy	Papavero
+plant	cherry blossoms	Cherry blossom	Fiori di ciliegio
+plant	a water lily	Water lily	Ninfea
+plant	a dandelion	Dandelion	Soffione
+plant	a potted plant	Potted plant	Pianta in vaso
+plant	a cactus	Cactus	Cactus
+plant	a succulent plant	Succulent	Pianta grassa
+plant	a green leaf	Leaf	Foglia
+plant	autumn leaves	Autumn leaves	Foglie d'autunno
+plant	a tree	Tree	Albero
+plant	a palm tree	Palm tree	Palma
+plant	a pine tree	Pine tree	Pino
+plant	a christmas tree	Christmas tree	Albero di Natale
+plant	a mushroom	Mushroom	Fungo
+plant	tall grass	Grass	Erba
+plant	moss	Moss	Muschio
+plant	a pine cone	Pine cone	Pigna
+food	a plate of food	Dish	Piatto
+food	a pizza	Pizza	Pizza
+food	a plate of pasta	Pasta	Pasta
+food	a bowl of soup	Soup	Zuppa
+food	a bowl of rice	Rice	Riso
+food	a salad	Salad	Insalata
+food	sushi	Sushi	Sushi
+food	a hamburger	Burger	Hamburger
+food	french fries	French fries	Patatine fritte
+food	a sandwich	Sandwich	Panino
+food	bread	Bread	Pane
+food	cheese	Cheese	Formaggio
+food	a plate of cold cuts	Cold cuts	Salumi
+food	a steak or grilled meat	Meat	Carne
+food	a plate of seafood	Seafood	Frutti di mare
+food	eggs	Eggs	Uova
+food	a croissant	Croissant	Cornetto
+food	a cake	Cake	Torta
+food	a slice of cake	Cake	Torta
+food	a birthday cake with candles	Birthday cake	Torta di compleanno
+food	cookies	Cookies	Biscotti
+food	a donut	Donut	Ciambella
+food	pancakes	Pancakes	Pancake
+food	chocolate	Chocolate	Cioccolato
+food	ice cream	Ice cream	Gelato
+food	fruit	Fruit	Frutta
+food	an apple	Apple	Mela
+food	a banana	Banana	Banana
+food	an orange fruit	Orange	Arancia
+food	a lemon	Lemon	Limone
+food	strawberries	Strawberries	Fragole
+food	cherries	Cherries	Ciliegie
+food	grapes	Grapes	Uva
+food	a watermelon	Watermelon	Anguria
+food	a pineapple	Pineapple	Ananas
+food	berries	Berries	Frutti di bosco
+food	a peach	Peach	Pesca
+food	vegetables	Vegetables	Verdura
+food	tomatoes	Tomatoes	Pomodori
+food	a pumpkin	Pumpkin	Zucca
+food	a pepper	Pepper	Peperone
+food	carrots	Carrots	Carote
+food	corn	Corn	Mais
+food	nuts	Nuts	Frutta secca
+food	a cup of coffee	Cup of coffee	Tazza di caffè
+food	a cappuccino	Cup of coffee	Tazza di caffè
+food	an espresso in a small cup	Cup of coffee	Tazza di caffè
+food	a cup of tea	Cup of tea	Tazza di tè
+food	a glass of wine	Glass of wine	Calice di vino
+food	a glass of beer	Beer	Birra
+food	a cocktail	Cocktail	Cocktail
+food	a glass of juice	Juice	Succo
+food	a glass of water	Glass of water	Bicchiere d'acqua
+object	a mug	Mug	Tazza
+object	a bottle	Bottle	Bottiglia
+object	a bowl	Bowl	Ciotola
+object	a teapot	Teapot	Teiera
+object	a moka coffee maker	Moka pot	Moka
+object	a spoon	Spoon	Cucchiaio
+object	a fork and knife	Cutlery	Posate
+object	a kitchen knife	Knife	Coltello
+object	a cooking pot	Pot	Pentola
+object	a candle	Candle	Candela
+object	a lamp	Lamp	Lampada
+object	a light bulb	Light bulb	Lampadina
+object	a vase	Vase	Vaso
+object	a clock	Clock	Orologio da parete
+object	a wristwatch	Watch	Orologio
+object	a chair	Chair	Sedia
+object	an armchair	Armchair	Poltrona
+object	a sofa	Sofa	Divano
+object	a table	Table	Tavolo
+object	a bed	Bed	Letto
+object	a bookshelf	Bookshelf	Libreria
+object	a mirror	Mirror	Specchio
+object	a cushion	Cushion	Cuscino
+object	a book	Book	Libro
+object	a notebook and pen	Notebook	Quaderno
+object	a pencil	Pencil	Matita
+object	a newspaper	Newspaper	Giornale
+object	a laptop computer	Laptop	Portatile
+object	a computer monitor	Monitor	Monitor
+object	a computer keyboard	Keyboard	Tastiera
+object	a computer mouse	Mouse	Mouse
+object	a smartphone	Phone	Telefono
+object	headphones	Headphones	Cuffie
+object	a camera	Camera	Fotocamera
+object	a television	TV	Televisore
+object	a game controller	Controller	Controller
+object	a circuit board	Circuit board	Scheda elettronica
+object	a robot	Robot	Robot
+object	a radio	Radio	Radio
+object	a guitar	Guitar	Chitarra
+object	a piano	Piano	Pianoforte
+object	a violin	Violin	Violino
+object	a drum kit	Drums	Batteria
+object	a vinyl record	Vinyl record	Vinile
+object	a microphone	Microphone	Microfono
+object	a painting	Painting	Quadro
+object	a poster	Poster	Poster
+object	a statue	Statue	Statua
+object	graffiti street art	Street art	Murale
+object	a toy	Toy	Giocattolo
+object	a teddy bear	Teddy bear	Orsacchiotto
+object	a doll	Doll	Bambola
+object	lego bricks	Lego bricks	Mattoncini Lego
+object	an action figure	Action figure	Action figure
+object	a toy car	Toy car	Macchinina
+object	a rubiks cube	Rubik's cube	Cubo di Rubik
+object	a balloon	Balloon	Palloncino
+object	a gift box	Gift	Regalo
+object	christmas decorations	Christmas decorations	Addobbi di Natale
+object	a ball	Ball	Palla
+object	a soccer ball	Football	Pallone da calcio
+object	a basketball	Basketball	Pallone da basket
+object	a tennis racket	Tennis racket	Racchetta
+object	a skateboard	Skateboard	Skateboard
+object	a pair of skis	Skis	Sci
+object	a surfboard	Surfboard	Tavola da surf
+object	a tent	Tent	Tenda
+object	a backpack	Backpack	Zaino
+object	a handbag	Handbag	Borsa
+object	a suitcase	Suitcase	Valigia
+object	an umbrella	Umbrella	Ombrello
+object	shoes	Shoes	Scarpe
+object	sneakers	Sneakers	Sneaker
+object	a hat	Hat	Cappello
+object	sunglasses	Sunglasses	Occhiali da sole
+object	eyeglasses	Glasses	Occhiali
+object	jewelry	Jewellery	Gioielli
+object	a ring	Ring	Anello
+object	a dress	Dress	Vestito
+object	a t-shirt	T-shirt	Maglietta
+object	a jacket	Jacket	Giacca
+object	keys	Keys	Chiavi
+object	coins and money	Money	Denaro
+object	a tool	Tool	Attrezzo
+object	scissors	Scissors	Forbici
+object	a makeup product	Make-up	Trucchi
+object	a perfume bottle	Perfume	Profumo
+object	a basket	Basket	Cesto
+object	a bench	Bench	Panchina
+object	a street lamp	Street lamp	Lampione
+object	a traffic light	Traffic light	Semaforo
+object	a road sign	Road sign	Cartello stradale
+object	a shop sign	Sign	Insegna
+object	a flag	Flag	Bandiera
+object	a door	Door	Porta
+object	a window	Window	Finestra
+object	a staircase	Staircase	Scala
+object	a fence	Fence	Recinto
+object	a fire	Fire	Fuoco
+object	fireworks	Fireworks	Fuochi d'artificio
+object	a rock	Rock	Roccia
+object	a trash can	Bin	Cestino
+object	a cardboard box	Box	Scatola
+vehicle	a car	Car	Auto
+vehicle	a vintage car	Vintage car	Auto d'epoca
+vehicle	a sports car	Sports car	Auto sportiva
+vehicle	a motorcycle	Motorcycle	Moto
+vehicle	a scooter vespa	Scooter	Scooter
+vehicle	a bicycle	Bicycle	Bicicletta
+vehicle	an electric kick scooter	Kick scooter	Monopattino
+vehicle	a bus	Bus	Autobus
+vehicle	a truck	Truck	Camion
+vehicle	a van	Van	Furgone
+vehicle	a tractor	Tractor	Trattore
+vehicle	a train	Train	Treno
+vehicle	a tram	Tram	Tram
+vehicle	a cable car	Cable car	Funivia
+vehicle	a boat	Boat	Barca
+vehicle	a sailboat	Sailboat	Barca a vela
+vehicle	a ship	Ship	Nave
+vehicle	an airplane	Airplane	Aereo
+vehicle	a helicopter	Helicopter	Elicottero
+vehicle	a hot air balloon	Hot-air balloon	Mongolfiera
+vehicle	a rocket	Rocket	Razzo
+view	a building	Building	Edificio
+view	a skyscraper	Skyscraper	Grattacielo
+view	a house	House	Casa
+view	a church	Church	Chiesa
+view	a castle	Castle	Castello
+view	a tower	Tower	Torre
+view	a bridge	Bridge	Ponte
+view	a lighthouse	Lighthouse	Faro
+view	a windmill	Windmill	Mulino
+view	a fountain	Fountain	Fontana
+view	ancient ruins	Ruins	Rovine
+view	a mountain	Mountain	Montagna
+view	a snowy mountain	Mountain	Montagna
+view	a waterfall	Waterfall	Cascata
+view	ocean waves	Waves	Onde
+view	the moon	Moon	Luna
+view	a sunset	Sunset	Tramonto
+view	clouds in the sky	Clouds	Nuvole
+view	a rainbow	Rainbow	Arcobaleno
+view	a starry night sky	Starry sky	Cielo stellato
+view	a road	Road	Strada

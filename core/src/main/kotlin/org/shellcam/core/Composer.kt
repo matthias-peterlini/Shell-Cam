@@ -8,10 +8,29 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /** Why a framing was chosen; the UI turns it into a short explanation. */
-enum class Reason { PORTRAIT, GROUP, THIRDS, CENTERED, CLOSER, CLEANER, WIDE }
+enum class Reason { PORTRAIT, GROUP, THIRDS, CENTERED, CLOSER, CLEANER, WIDE, DETAIL, SPACE }
+
+/** Three ways a photographer would shoot the same subject. */
+private enum class Style(val bias: Float) {
+    /** The subject fills most of the frame. */
+    CLASSIC(0f),
+    /** Right on top of it: nothing but the subject. */
+    DETAIL(-0.06f),
+    /** Small in the frame, on the thirds, with room around. */
+    SPACE(-0.3f),
+}
 
 /** A framing with the same aspect ratio as the scanned image, so [box] is square in normalised units. */
-data class Shot(val box: Box, val score: Float, val reason: Reason) {
+data class Shot(
+    val box: Box,
+    val score: Float,
+    val reason: Reason,
+    /** What the photo is about, in scan coordinates; null for a view as a whole. */
+    val subject: Subject? = null,
+    /** Where focus and exposure belong, in scan coordinates. */
+    val focusX: Float = box.centerX,
+    val focusY: Float = box.centerY,
+) {
     /** Zoom to apply once the camera points at the centre of [box]. */
     val zoom get() = 1f / box.width
 }
@@ -19,8 +38,10 @@ data class Shot(val box: Box, val score: Float, val reason: Reason) {
 /**
  * Picks the best photos hidden in a scene: generates many candidate framings around
  * the subjects and scores them with classic composition rules.
+ *
+ * @param maxZoom how far the lens may still zoom in from the scanned view
  */
-class Composer(private val maxZoom: Float = 4f) {
+class Composer(private val maxZoom: Float = 6f) {
 
     /** @param chosen what the user pointed at: every framing is then built around it. */
     fun compose(frame: RgbFrame, detected: List<Subject>, chosen: Subject? = null, count: Int = 3): List<Shot> {
@@ -30,16 +51,22 @@ class Composer(private val maxZoom: Float = 4f) {
             val main = chosenTarget(chosen, detected)
             subjects = listOf(main) + subjects.filter { it.people == 1 && it.box.iou(main.box) < 0.5f && !main.box.contains(it.focusX, it.focusY) }
         }
-        val candidates = candidates(if (chosen != null) subjects.take(1) else subjects).map { score(it, subjects, saliency) }.sortedByDescending { it.score }
-        val chosen = ArrayList<Shot>()
-        for (shot in candidates) {
-            if (chosen.none { it.box.iou(shot.box) > 0.55f }) chosen += shot
-            if (chosen.size == count) break
+        val best = candidates(if (chosen != null) subjects.take(1) else subjects)
+            .map { it to score(it, subjects, saliency) }
+            .groupBy { (c, _) -> c.target to c.style }
+            .values.flatMap { same -> same.sortedByDescending { it.second.score }.take(3) }
+
+        // The best first, then ideas that really differ: another way to shoot it, or another subject.
+        val picked = ArrayList<Pair<Candidate, Shot>>()
+        while (picked.size < count) {
+            picked += best.filter { (_, shot) -> picked.none { it.second.box.iou(shot.box) > 0.6f } }.maxByOrNull { (c, shot) ->
+                shot.score - (if (picked.any { it.first.style == c.style }) 0.25f else 0f) - if (picked.any { it.first.target == c.target }) 0.1f else 0f
+            } ?: break
         }
-        return chosen
+        return picked.map { it.second }
     }
 
-    private class Target(val box: Box, val focusX: Float, val focusY: Float, val kind: SubjectKind, val people: Int, val weight: Float)
+    private class Target(val box: Box, val focusX: Float, val focusY: Float, val kind: SubjectKind, val people: Int, val weight: Float, val tight: Box = box)
 
     private fun pickSubjects(detected: List<Subject>, saliency: SaliencyMap): List<Target> {
         val targets = ArrayList<Target>()
@@ -92,7 +119,12 @@ class Composer(private val maxZoom: Float = 4f) {
         ).clamped()
         // Do not demand the full body of somebody whose face is already large.
         val box = if (person != null && f.box.height < 0.12f) person.union(f.box) else bust
-        return Target(box, f.box.centerX, f.box.centerY, SubjectKind.FACE, 1, f.confidence)
+        // Close-up: the head with a little air.
+        val head = Box(
+            f.box.left - f.box.width * 0.3f, f.box.top - f.box.height * 0.4f,
+            f.box.right + f.box.width * 0.3f, f.box.bottom + f.box.height * 0.3f,
+        ).clamped()
+        return Target(box, f.box.centerX, f.box.centerY, SubjectKind.FACE, 1, f.confidence, head)
     }
 
     private fun chosenTarget(s: Subject, detected: List<Subject>): Target {
@@ -103,23 +135,28 @@ class Composer(private val maxZoom: Float = 4f) {
         return Target(s.box, face?.box?.centerX ?: s.box.centerX, focusY, s.kind, 1, 1f)
     }
 
-    private class Candidate(val box: Box, val target: Target?)
+    private class Candidate(val box: Box, val target: Target?, val style: Style)
 
     private fun candidates(targets: List<Target>): List<Candidate> {
         val out = ArrayList<Candidate>()
-        fun add(cx: Float, cy: Float, size: Float, t: Target?) {
+        fun add(cx: Float, cy: Float, size: Float, t: Target?, style: Style) {
             val x = cx.coerceIn(size / 2, 1 - size / 2)
             val y = cy.coerceIn(size / 2, 1 - size / 2)
-            out += Candidate(Box.centered(x, y, size), t)
+            out += Candidate(Box.centered(x, y, size), t, style)
         }
         var size = 1f
         while (size >= 1f / maxZoom) {
             if (targets.isEmpty()) {
-                if (size >= 0.45f) for (gx in 0..4) for (gy in 0..4)
-                    add(size / 2 + (1 - size) * gx / 4, size / 2 + (1 - size) * gy / 4, size, null)
+                if (size >= 0.4f) for (gx in 0..4) for (gy in 0..4)
+                    add(size / 2 + (1 - size) * gx / 4, size / 2 + (1 - size) * gy / 4, size, null, Style.CLASSIC)
             }
-            for (t in targets) for (ax in ANCHORS_X) for (ay in ANCHORS_Y)
-                add(t.focusX + (0.5f - ax) * size, t.focusY + (0.5f - ay) * size, size, t)
+            for (t in targets) for (style in Style.entries) {
+                if (style == Style.DETAIL && t.people > 1) continue
+                val b = if (style == Style.DETAIL) t.tight else t.box
+                // Skip sizes that cannot suit this style: they would only cost time.
+                if (sqrt(b.area) / size !in 0.12f..1.6f && size < 0.99f) continue
+                for (ax in ANCHORS_X) for (ay in ANCHORS_Y) add(t.focusX + (0.5f - ax) * size, t.focusY + (0.5f - ay) * size, size, t, style)
+            }
             size *= 0.92f
         }
         return out
@@ -142,7 +179,7 @@ class Composer(private val maxZoom: Float = 4f) {
         val clean = if (insideDensity + borderDensity <= 0) 1f
         else (1 - borderDensity / (insideDensity + borderDensity)).toFloat()
 
-        val zoomCost = 0.10f * ln(zoom) + 0.25f * max(0f, zoom - 2.5f)
+        val zoomCost = 0.05f * ln(zoom) + 0.06f * max(0f, zoom - 4f)
         val t = c.target
         if (t == null) {
             val s = 0.5f * kept + 0.25f * density + 0.35f * clean - zoomCost
@@ -153,40 +190,53 @@ class Composer(private val maxZoom: Float = 4f) {
         val fy = (t.focusY - box.top) / box.height
         val thirdsX = min(abs(fx - 1 / 3f), abs(fx - 2 / 3f))
         val centerX = abs(fx - 0.5f)
-        // Groups want symmetry, single subjects the thirds; eyes always sit in the upper part.
-        val dx = if (t.people > 1) centerX else min(thirdsX, centerX + 0.03f)
-        val idealY = when (t.kind) {
-            SubjectKind.FACE, SubjectKind.PERSON -> abs(fy - 0.36f)
+        // Groups want symmetry, single subjects the thirds, details either; eyes always sit in the upper part.
+        val dx = when {
+            t.people > 1 -> centerX
+            c.style == Style.DETAIL -> min(thirdsX, centerX)
+            c.style == Style.SPACE -> thirdsX
+            else -> min(thirdsX, centerX + 0.03f)
+        }
+        val idealY = when {
+            t.kind == SubjectKind.FACE && c.style == Style.DETAIL -> abs(fy - 0.44f)
+            t.kind == SubjectKind.FACE || t.kind == SubjectKind.PERSON -> abs(fy - 0.36f)
+            c.style == Style.DETAIL -> abs(fy - 0.5f)
             else -> min(abs(fy - 2 / 3f), min(abs(fy - 0.5f) + 0.02f, abs(fy - 1 / 3f) + 0.02f))
         }
         val placement = exp(-(sq(dx) + sq(idealY)) / (2 * sq(0.08f)))
 
-        val share = sqrt(t.box.area / box.area)
-        val ideal = when (t.kind) {
-            SubjectKind.FACE -> if (t.people > 1) 0.72f else 0.62f
-            SubjectKind.PERSON -> 0.55f
-            else -> 0.5f
+        val main = if (c.style == Style.DETAIL) t.tight else t.box
+        // Long thin things touch the frame long before they fill its area: the longer side counts too.
+        val share = max(sqrt(main.area / box.area), 0.82f * max(main.width, main.height) / box.width)
+        val ideal = when (c.style) {
+            Style.CLASSIC -> if (t.people > 1) 0.76f else if (t.kind == SubjectKind.FACE) 0.7f else 0.64f
+            Style.DETAIL -> 0.86f
+            Style.SPACE -> 0.3f
         }
-        val size = exp(-sq(ln(share / ideal)) / (2 * sq(0.45f)))
+        val size = exp(-sq(ln(share / ideal)) / (2 * sq(0.35f)))
 
         var cut = 0f
         for (other in targets) {
             val weight = if (other === t) 1f else 0.5f * other.weight
-            val visible = box.intersectionArea(other.box) / max(1e-6f, other.box.area)
+            val whole = if (other === t) main else other.box
+            val visible = box.intersectionArea(whole) / max(1e-6f, whole.area)
             // Leaving something out is fine; slicing through it is not.
             cut += weight * if (other === t) (1 - visible) * 2f else if (visible in 0.08f..0.92f) 0.35f else 0f
         }
         // Subjects touching the edge feel cramped (unless the scene itself ends there).
         val margin = 0.03f * box.width
         var cramped = 0f
-        if (t.box.left - box.left < margin && box.left > 0.01f) cramped += 0.15f
-        if (box.right - t.box.right < margin && box.right < 0.99f) cramped += 0.15f
-        if (t.box.top - box.top < margin && box.top > 0.01f) cramped += 0.15f
+        if (main.left - box.left < margin && box.left > 0.01f) cramped += 0.15f
+        if (box.right - main.right < margin && box.right < 0.99f) cramped += 0.15f
+        if (main.top - box.top < margin && box.top > 0.01f) cramped += 0.15f
 
         val s = t.weight * (0.55f * placement + 0.55f * size + 0.3f) +
-            0.15f * density + 0.2f * clean + 0.1f * kept - cut - cramped - zoomCost
+            0.15f * density + 0.2f * clean + (if (c.style == Style.DETAIL) 0f else 0.1f * kept) -
+            cut - (if (c.style == Style.DETAIL) cramped / 3 else cramped) - zoomCost + c.style.bias
         val reason = when {
             t.people > 1 -> Reason.GROUP
+            c.style == Style.DETAIL -> Reason.DETAIL
+            c.style == Style.SPACE && zoom >= 1.1f -> Reason.SPACE
             t.kind == SubjectKind.FACE -> Reason.PORTRAIT
             zoom < 1.1f -> Reason.WIDE
             zoom > 2.2f -> Reason.CLOSER
@@ -194,7 +244,7 @@ class Composer(private val maxZoom: Float = 4f) {
             centerX < 0.05f -> Reason.CENTERED
             else -> Reason.CLEANER
         }
-        return Shot(box, s, reason)
+        return Shot(box, s, reason, Subject(t.box, t.kind, min(1f, t.weight)), t.focusX, t.focusY)
     }
 
     private fun sq(v: Float) = v * v

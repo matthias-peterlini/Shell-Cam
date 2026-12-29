@@ -56,8 +56,8 @@ class AppTest {
     }
 
     @Composable
-    private fun Camera(coach: Coach, settings: Settings, on: (String) -> Unit = {}) = ShellTheme {
-        CameraLayout(coach, 3, null, null, false, 1f, 0.6f..8f, settings,
+    private fun Camera(coach: Coach, settings: Settings, description: String? = null, on: (String) -> Unit = {}) = ShellTheme {
+        CameraLayout(coach, description, 3, null, null, false, 1f, 0.6f..8f, settings,
             viewfinder = { Image(scene().asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) },
             thumbnail = {}, onCoach = { on("coach") }, onCancel = { on("cancel") }, onNext = { on("next") }, onShoot = { on("shoot") },
             onFlip = { on("flip") }, onFlash = { on("flash") }, onZoom = { on("zoom$it") }, onGallery = { on("gallery") }, onSettings = { on("settings") })
@@ -67,7 +67,7 @@ class AppTest {
 
     @Test fun idleScreen() {
         val calls = ArrayList<String>()
-        compose.setContent { Camera(Coach.Idle, Settings(context)) { calls += it } }
+        compose.setContent { Camera(Coach.Idle, Settings(context), on = { calls += it }) }
         screenshot("idle")
         for (label in listOf("Trova lo scatto migliore", "Scatta", "Cambia fotocamera", "Flash", "Le tue foto", "Impostazioni"))
             compose.onNodeWithContentDescription(label).performClick()
@@ -77,8 +77,9 @@ class AppTest {
 
     @Test fun aimingScreen() {
         val calls = ArrayList<String>()
-        compose.setContent { Camera(aiming, Settings(context)) { calls += it } }
+        compose.setContent { Camera(aiming, Settings(context), "Boa al mare", on = { calls += it }) }
         screenshot("aiming")
+        compose.onNodeWithText("Boa al mare").assertIsDisplayed()
         compose.onNodeWithText("Spostati a destra").assertIsDisplayed()
         compose.onNodeWithText("Un'altra idea").performClick()
         compose.onNodeWithText("Annulla").performClick()
@@ -165,5 +166,28 @@ class AppTest {
         assertEquals(0, File(context.filesDir, "models").listFiles()!!.size)
         store.install(android.net.Uri.fromFile(File("/does/not/exist")))
         assertTrue(store.failed)
+    }
+
+    @Test fun lockedScreenOffersAnotherIdea() {
+        val calls = ArrayList<String>()
+        compose.setContent { Camera(Coach.Locked, Settings(context), "Gatto in giardino", on = { calls += it }) }
+        screenshot("locked")
+        compose.onNodeWithText("Gatto in giardino").assertIsDisplayed()
+        compose.onNodeWithText("Un'altra idea").performClick()
+        assertEquals(listOf("next"), calls)
+    }
+
+    @Test fun shippedVocabularyLoadsInBothLanguages() {
+        val words = context.assets.open("describer.tsv").bufferedReader().readLines().filter { it.isNotEmpty() }
+        val vectors = context.assets.open("describer.bin").readBytes()
+        val n = vectors.size / words.size
+        fun vector(name: String): FloatArray {
+            val row = words.indexOfFirst { it.split('\t')[2] == name }
+            return FloatArray(n) { vectors[row * n + it].toFloat() }
+        }
+        val it = org.shellcam.core.Describer(words, vectors, true)
+        val en = org.shellcam.core.Describer(words, vectors, false)
+        assertEquals("Gatto in giardino", it.describe(vector("Cat"), vector("Garden")))
+        assertEquals("Cat in the garden", en.describe(vector("Cat"), vector("Garden")))
     }
 }

@@ -79,4 +79,7 @@
     <string name="model_remove">Remove</string>
     <string name="model_failed">This file does not work as a subject model. Choose a .tflite file that turns an image into a map of the subject.</string>
     <string name="no_browser">No browser found</string>
+    <string name="describe">Say what is in the picture</string>
+    <string name="reason_detail">Close-up: fill the frame</string>
+    <string name="reason_space">Small subject, room to breathe</string>
 </resources>

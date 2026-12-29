@@ -79,4 +79,7 @@
     <string name="model_remove">Rimuovi</string>
     <string name="model_failed">Questo file non funziona come modello per il soggetto. Scegli un file .tflite che da un\'immagine ricava la mappa del soggetto.</string>
     <string name="no_browser">Nessun browser trovato</string>
+    <string name="describe">Descrivi cosa c\'è nella scena</string>
+    <string name="reason_detail">Primo piano: riempi l\'inquadratura</string>
+    <string name="reason_space">Soggetto piccolo, respiro intorno</string>
 </resources>

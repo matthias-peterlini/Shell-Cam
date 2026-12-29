@@ -45,6 +45,8 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -76,7 +78,7 @@ fun CameraScreen(engine: CameraEngine, settings: Settings, models: ModelStore, o
     LaunchedEffect(engine.error) { if (engine.error == R.string.save_failed) { delay(4000); engine.error = null } }
 
     CameraLayout(
-        coach = engine.coach, ideas = engine.shots.size, error = engine.error, series = engine.seriesProgress,
+        coach = engine.coach, description = engine.description, ideas = engine.shots.size, error = engine.error, series = engine.seriesProgress,
         flash = engine.flash.takeIf { engine.hasFlash }, zoom = engine.zoom, zoomRange = engine.minZoom..engine.maxZoom,
         settings = settings,
         viewfinder = {
@@ -96,7 +98,7 @@ fun CameraScreen(engine: CameraEngine, settings: Settings, models: ModelStore, o
 /** Everything but the hardware, so it can be rendered in tests. */
 @Composable
 fun CameraLayout(
-    coach: Coach, ideas: Int, error: Int?, series: Int?, flash: Boolean?, zoom: Float, zoomRange: ClosedFloatingPointRange<Float>,
+    coach: Coach, description: String?, ideas: Int, error: Int?, series: Int?, flash: Boolean?, zoom: Float, zoomRange: ClosedFloatingPointRange<Float>,
     settings: Settings, viewfinder: @Composable BoxScope.() -> Unit, thumbnail: @Composable () -> Unit,
     onCoach: () -> Unit, onCancel: () -> Unit, onNext: () -> Unit, onShoot: () -> Unit, onFlip: () -> Unit, onFlash: () -> Unit,
     onZoom: (Float) -> Unit, onGallery: () -> Unit, onSettings: () -> Unit,
@@ -117,7 +119,11 @@ fun CameraLayout(
             if (coach is Coach.Aiming) TargetOverlay(coach)
             if (coach is Coach.Scanning) ScanOverlay(coach.at)
             Banner(coach, error, series, settings, Modifier.align(Alignment.TopCenter).padding(12.dp))
-            if (!busy) ZoomStops(zoom, zoomRange, onZoom, Modifier.align(Alignment.BottomCenter).padding(10.dp))
+            Column(Modifier.align(Alignment.BottomCenter).padding(10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+                if (description != null) Text(description, Modifier.background(Shell, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 7.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite }, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                if (!busy) ZoomStops(zoom, zoomRange, onZoom)
+            }
         }
 
         // Fixed height: the viewfinder must not jump when options appear.
@@ -127,6 +133,7 @@ fun CameraLayout(
                     TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel), color = Mist) }
                     if (ideas > 1) TextButton(onClick = onNext) { Text(stringResource(R.string.another)) }
                 }
+                coach == Coach.Locked && ideas > 1 && !showLooks -> TextButton(onClick = onNext) { Text(stringResource(R.string.another)) }
                 showLooks -> LookPicker(settings.recipe) { settings.recipe = it }
             } }
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -201,6 +208,8 @@ private val Reason.text: Int
         Reason.CLOSER -> R.string.reason_closer
         Reason.CLEANER -> R.string.reason_cleaner
         Reason.WIDE -> R.string.reason_wide
+        Reason.DETAIL -> R.string.reason_detail
+        Reason.SPACE -> R.string.reason_space
     }
 
 /** The target frame glued to the scene, plus the fixed reticle it has to meet. */
@@ -297,14 +306,14 @@ private fun rememberRoll(): State<Float?> {
 }
 
 @Composable
-private fun ZoomStops(zoom: Float, range: ClosedFloatingPointRange<Float>, onZoom: (Float) -> Unit, modifier: Modifier) {
+private fun ZoomStops(zoom: Float, range: ClosedFloatingPointRange<Float>, onZoom: (Float) -> Unit) {
     val stops = buildList {
         if (range.start < 0.95f) add(range.start)
         for (s in listOf(1f, 2f, 4f, 8f)) if (s in range) add(s)
     }
     if (stops.size < 2) return
     val current = stops.lastOrNull { it <= zoom + 0.02f } ?: stops.first()
-    Row(modifier.background(Color(0x99101114), CircleShape).padding(4.dp)) {
+    Row(Modifier.background(Color(0x99101114), CircleShape).padding(4.dp)) {
         for (s in stops) {
             val on = s == current
             Box(Modifier.size(width = if (on) 48.dp else 40.dp, height = 40.dp).clip(CircleShape)
@@ -346,6 +355,7 @@ private fun SettingsSheet(settings: Settings, models: ModelStore, onClose: () ->
 @Composable
 fun SettingsContent(settings: Settings, models: ModelStore) = Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 28.dp), Arrangement.spacedBy(14.dp)) {
     SwitchRow(R.string.tap_subject, settings.tapSubject) { settings.tapSubject = it }
+    SwitchRow(R.string.describe, settings.describe) { settings.describe = it }
     SwitchRow(R.string.auto_shoot, settings.autoShoot) { settings.autoShoot = it }
     SwitchRow(R.string.grid, settings.grid) { settings.grid = it }
     HorizontalDivider()
