@@ -20,36 +20,7 @@ class SaliencyMap private constructor(val width: Int, val height: Int, val value
         val mean = (total / values.size).toFloat()
         if (peak <= 0f || peak < mean * 2.5f) return null
         val threshold = max(peak * 0.35f, mean * 1.5f)
-        val seen = BooleanArray(values.size)
-        val stack = IntArray(values.size)
-        var best: Box? = null
-        var bestMass = 0f
-        for (start in values.indices) {
-            if (seen[start] || values[start] < threshold) continue
-            var top = 0
-            stack[top++] = start
-            seen[start] = true
-            var mass = 0f
-            var x0 = width; var x1 = 0; var y0 = height; var y1 = 0
-            while (top > 0) {
-                val i = stack[--top]
-                val x = i % width
-                val y = i / width
-                mass += values[i]
-                x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y)
-                fun visit(j: Int) {
-                    if (!seen[j] && values[j] >= threshold) { seen[j] = true; stack[top++] = j }
-                }
-                if (x > 0) visit(i - 1)
-                if (x < width - 1) visit(i + 1)
-                if (y > 0) visit(i - width)
-                if (y < height - 1) visit(i + width)
-            }
-            if (mass > bestMass) {
-                bestMass = mass
-                best = Box(x0 / width.toFloat(), y0 / height.toFloat(), (x1 + 1f) / width, (y1 + 1f) / height)
-            }
-        }
+        val best = strongestRegion(values, width, height, threshold)
         // A region covering most of the picture is texture, not a subject.
         return best?.takeIf { it.area in 0.002f..0.6f }
     }

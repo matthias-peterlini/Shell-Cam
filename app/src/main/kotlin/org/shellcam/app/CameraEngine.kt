@@ -2,6 +2,7 @@ package org.shellcam.app
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.PointF
 import android.os.SystemClock
 import android.util.Log
 import android.util.Size
@@ -29,7 +30,8 @@ import kotlin.coroutines.resumeWithException
 /** What the coach is doing; drives the overlay. */
 sealed interface Coach {
     data object Idle : Coach
-    data object Scanning : Coach
+    /** @property at the subject the user touched, in viewfinder coordinates, if any. */
+    data class Scanning(val at: PointF? = null) : Coach
     data class Aiming(val target: Box, val direction: Direction, val hold: Float, val reason: Reason) : Coach
     data object Locked : Coach
     data class Problem(val message: Int) : Coach
@@ -41,6 +43,7 @@ class CameraEngine(
     private val scope: CoroutineScope,
     private val store: PhotoStore,
     private val settings: Settings,
+    models: ModelStore,
 ) {
     val view = PreviewView(context).apply {
         // TextureView, so that looks can be applied live as a layer colour filter.
@@ -64,7 +67,7 @@ class CameraEngine(
     private val analysisThread = Executors.newSingleThreadExecutor()
     @OptIn(ExperimentalCoroutinesApi::class)
     private val exports = Dispatchers.IO.limitedParallelism(1)
-    private val reader = SceneReader(context)
+    private val reader = SceneReader(context, models)
     private var camera: Camera? = null
     private var capture: ImageCapture? = null
     private var shotIndex = 0
@@ -73,7 +76,7 @@ class CameraEngine(
     private var binding: Job? = null
 
     // Written on the main thread, read on the analysis thread.
-    private class Round(val id: Int, val session: AimSession?)
+    private class Round(val id: Int, val session: AimSession?, val tap: PointF? = null)
     @Volatile private var round: Round? = null
     private var roundId = 0
 
@@ -176,17 +179,25 @@ class CameraEngine(
 
     // --- Coach ---
 
-    fun scan() {
-        if (camera == null || coach == Coach.Scanning) return
-        // After a lock we are zoomed in on the previous idea: go back out to see the scene.
-        val settle = if (coach == Coach.Locked && zoom > 1.05f) { applyZoom(1f); 600L } else 0L
+    /** A touch on the viewfinder (pixels): focus there and, if wanted, compose around that subject. */
+    fun touch(x: Float, y: Float) {
+        focus(x, y)
+        if (settings.tapSubject && seriesProgress == null && view.width > 0 && view.height > 0)
+            scan(PointF((x / view.width).coerceIn(0f, 1f), (y / view.height).coerceIn(0f, 1f)))
+    }
+
+    fun scan(at: PointF? = null) {
+        if (camera == null || coach is Coach.Scanning) return
+        // After a lock we are zoomed in on the previous idea: go back out to see the scene,
+        // unless the user is pointing at something in the picture as it is now.
+        val settle = if (at == null && coach == Coach.Locked && zoom > 1.05f) { applyZoom(1f); 600L } else 0L
         shots = emptyList()
-        coach = Coach.Scanning
+        coach = Coach.Scanning(at)
         val id = ++roundId
         round = null
         scope.launch {
             delay(settle)
-            if (id == roundId) round = Round(id, null)
+            if (id == roundId) round = Round(id, null, at?.let { if (front) PointF(1 - it.x, it.y) else it })
         }
     }
 
@@ -222,7 +233,7 @@ class CameraEngine(
                 val bitmap = image.upright()
                 val luma = bitmap.luma()
                 val headroom = (maxZoom / zoom).coerceIn(1f, 4f)
-                val found = reader.read(bitmap, headroom)
+                val found = reader.read(bitmap, headroom, r.tap)
                 scope.launch {
                     if (r.id != roundId) return@launch
                     if (found.isEmpty()) { coach = Coach.Problem(R.string.no_scan); return@launch }
@@ -313,7 +324,7 @@ class CameraEngine(
                 error = R.string.save_failed
             } finally {
                 seriesProgress = null
-                if (coach is Coach.Aiming || coach == Coach.Scanning) stopCoach()
+                if (coach is Coach.Aiming || coach is Coach.Scanning) stopCoach()
             }
         }
     }
@@ -357,6 +368,7 @@ class CameraEngine(
     fun release() {
         roundId++
         round = null
+        analysisThread.execute { reader.close() }
         analysisThread.shutdown()
     }
 

@@ -2,15 +2,23 @@ package org.shellcam.app
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.PointF
 import android.util.Log
 import com.google.mediapipe.framework.image.BitmapImageBuilder
+import com.google.mediapipe.framework.image.ByteBufferExtractor
+import com.google.mediapipe.framework.image.MPImage
+import com.google.mediapipe.tasks.components.containers.NormalizedKeypoint
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetector
+import com.google.mediapipe.tasks.vision.interactivesegmenter.InteractiveSegmenter
 import com.google.mediapipe.tasks.vision.objectdetector.ObjectDetector
 import org.shellcam.core.*
+import java.io.File
+import java.nio.ByteOrder
+import kotlin.math.max
 
 /** Turns one camera frame into framing suggestions, entirely on the device. Single-thread use. */
-class SceneReader(context: Context) {
+class SceneReader(context: Context, private val models: ModelStore) {
     private val app = context.applicationContext
 
     // The coach still works on saliency alone if a model cannot run on this phone.
@@ -29,7 +37,30 @@ class SceneReader(context: Context) {
         }
     }
 
-    fun read(frame: Bitmap, maxZoom: Float): List<Shot> {
+    private val segmenter by lazy {
+        attempt {
+            InteractiveSegmenter.createFromOptions(app, InteractiveSegmenter.InteractiveSegmenterOptions.builder()
+                .setBaseOptions(BaseOptions.builder().setModelAssetPath("magic_touch.tflite").build())
+                .setOutputConfidenceMasks(true).setOutputCategoryMask(false).build())
+        }
+    }
+
+    /** The optional model, reloaded whenever the user installs or removes one. */
+    private var extra: SubjectModel? = null
+    private var extraFile: File? = null
+
+    private fun extra(): SubjectModel? {
+        val wanted = models.file
+        if (wanted != extraFile) {
+            extra?.close()
+            extraFile = wanted
+            extra = wanted?.let { attempt { SubjectModel(it) } }
+        }
+        return extra
+    }
+
+    /** @param tap the point the user touched on the subject, or null to let the coach choose. */
+    fun read(frame: Bitmap, maxZoom: Float, tap: PointF? = null): List<Shot> {
         val subjects = ArrayList<Subject>()
         val image = BitmapImageBuilder(frame).build()
         attempt { faces?.detect(image) }?.detections()?.forEach { d ->
@@ -43,7 +74,30 @@ class SceneReader(context: Context) {
         val small = Bitmap.createScaledBitmap(frame, SCAN_WIDTH, SCAN_WIDTH * frame.height / frame.width, true)
         val pixels = IntArray(small.width * small.height)
         small.getPixels(pixels, 0, small.width, 0, 0, small.width, small.height)
-        return Composer(maxZoom).compose(RgbFrame(small.width, small.height, pixels), subjects)
+        val scene = RgbFrame(small.width, small.height, pixels)
+        if (tap != null) {
+            val chosen = subjectAt(tap.x, tap.y, attempt { segment(image, tap) }, subjects)
+            return Composer(maxZoom).compose(scene, subjects, chosen)
+        }
+        attempt { extra()?.find(frame)?.mainRegion() }?.let { subjects += Subject(it, SubjectKind.SALIENT, 0.9f) }
+        return Composer(maxZoom).compose(scene, subjects)
+    }
+
+    private fun segment(image: MPImage, tap: PointF): Mask? {
+        val point = InteractiveSegmenter.RegionOfInterest.create(NormalizedKeypoint.create(tap.x, tap.y))
+        val mask = segmenter?.segment(image, point)?.confidenceMasks()?.orElse(null)?.lastOrNull() ?: return null
+        val values = ByteBufferExtractor.extract(mask).order(ByteOrder.nativeOrder()).asFloatBuffer()
+        // Full camera resolution is far more than a bounding box needs.
+        val step = max(1, mask.width / 160)
+        val w = mask.width / step
+        val h = mask.height / step
+        return Mask(w, h, FloatArray(w * h) { values.get(it / w * step * mask.width + it % w * step) })
+    }
+
+    /** Frees the native models; must run on the thread that used them. */
+    fun close() {
+        extra?.close()
+        extra = null
     }
 
     private fun android.graphics.RectF.normalised(b: Bitmap) =

@@ -30,11 +30,14 @@ Libera, gratuita, completamente offline.
 2. **Porta il puntino nel cerchio.** Il riquadro resta agganciato alla scena mentre muovi il telefono.
 3. **Scatta.** Quando sei allineato, il telefono vibra e zooma da solo. Se vuoi, scatta anche.
 
-Non ti convince? *Un'altra idea* propone un'inquadratura diversa.
+Vuoi decidere tu? **Tocca il soggetto** nel mirino: il coach compone attorno a quello, qualunque cosa sia.
+Non ti convince? *Un'altra idea* propone un'inquadratura diversa. Tieni premuto per mettere solo a fuoco.
 
 ## Cosa c'è dentro
 
 - 🎯 **Coach** – fino a 3 idee per scena, ognuna con il suo perché
+- 👆 **Tocca il soggetto** – un fiore, una statua, un cucchiaino: scegli tu attorno a cosa comporre
+- 🧠 **Modello aggiuntivo** – facoltativo, per riconoscere meglio qualsiasi soggetto
 - 🎞️ **10 stili** – intensità regolabile, visibili dal vivo prima di scattare
 - 🖼️ **Cornici e data** – bianca, scura, istantanea
 - ♻️ **Originale intatto** – cambi stile e cornice quando vuoi
@@ -54,8 +57,24 @@ aprilo sul telefono e consenti l'installazione da questa origine.
 | `universal` | Se non sai quale scegliere (più pesante) |
 
 > [!NOTE]
-> È la prima versione: motore e interfaccia hanno test automatici, ma l'app va ancora provata su tanti telefoni diversi.
+> Shell Cam è giovane: motore e interfaccia hanno test automatici, ma l'app va ancora provata su tanti telefoni diversi.
 > Se qualcosa non va, [apri una segnalazione](https://github.com/matthias-peterlini/Shell-Cam/issues) con il modello del telefono.
+
+## Modello aggiuntivo
+
+L'app riconosce da sola volti, persone, animali e gli oggetti più comuni. Per tutto il resto puoi installare un modello che
+trova il soggetto principale di qualsiasi scena:
+
+1. In **Impostazioni → Modello aggiuntivo per il soggetto** tocca *Scarica*: il file lo scarica il browser, perché Shell Cam non usa Internet.
+2. Torna nell'app, tocca *Installa da file* e scegli il file. Shell Cam lo prova e lo attiva solo se funziona.
+
+| Modello | Peso | Quando |
+| --- | --- | --- |
+| [U²-Net piccolo](https://huggingface.co/wasi-master/u2netp-tflite) | 4,6 MB | Consigliato |
+| [U²-Net completo](https://huggingface.co/litert-community/U-2-Net) | 88 MB | Più preciso ma più lento, per telefoni potenti |
+
+Vanno bene anche altri modelli `.tflite` di *salient object detection*: un'immagine RGB `float32` in ingresso (normalizzazione
+ImageNet, da 64 a 1024 pixel per lato) e una mappa del soggetto della stessa dimensione in uscita.
 
 ## Come funziona
 
@@ -70,7 +89,7 @@ flowchart LR
 ```
 
 - **Rilevamento** – BlazeFace ed EfficientDet-Lite0 girano sul telefono tramite MediaPipe. Una mappa di salienza classica
-  copre le scene che i modelli non conoscono.
+  copre le scene che i modelli non conoscono. Quando tocchi il soggetto, MagicTouch ne ricava il contorno.
 - **Composizione** – ogni inquadratura riceve un punteggio: regola dei terzi, spazio sopra la testa, dimensione del soggetto,
   soggetti tagliati, distrazioni ai bordi, zoom eccessivo.
 - **Mira** – ogni fotogramma è confrontato con quello analizzato all'inizio, così il riquadro non va alla deriva.
@@ -104,7 +123,7 @@ Idee e pull request sono benvenute.
 ## Licenza e crediti
 
 [Apache 2.0](LICENSE) © 2026 Matthias Peterlini. I modelli in `app/src/main/assets` sono di Google MediaPipe (Apache 2.0).
-La foto del caffè nelle schermate è di Rachel Michetti (CC0).
+U²-Net, scaricabile a parte, è di Xuebin Qin e altri (Apache 2.0). La foto del caffè nelle schermate è di Rachel Michetti (CC0).
 
 Ispirata all'idea di [Pearl Camera](https://pearl.camera/) per iPhone. Progetto indipendente, non affiliato, senza codice né
 grafica in comune.

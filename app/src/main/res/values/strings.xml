@@ -64,4 +64,19 @@
     <string name="look_dusk">Dusk</string>
     <string name="look_pebble">Pebble</string>
     <string name="look_abyss">Abyss</string>
+    <string name="hint_idle_tap">Tap the pearl, or touch your subject</string>
+    <string name="tap_subject">Touch to choose the subject</string>
+    <string name="model_title">Extra subject model</string>
+    <string name="model_intro">Helps the pearl find any kind of subject, not only common ones. 1. Download a model with the browser. 2. Install the file here.</string>
+    <string name="model_small">U²-Net small (recommended)</string>
+    <string name="model_small_detail">4.6 MB · fast</string>
+    <string name="model_full">U²-Net full</string>
+    <string name="model_full_detail">88 MB · more accurate, slower</string>
+    <string name="model_download">Download</string>
+    <string name="model_install">Install from file</string>
+    <string name="model_checking">Checking the model…</string>
+    <string name="model_active">Active · %1$s · %2$d ms per scan</string>
+    <string name="model_remove">Remove</string>
+    <string name="model_failed">This file does not work as a subject model. Choose a .tflite file that turns an image into a map of the subject.</string>
+    <string name="no_browser">No browser found</string>
 </resources>

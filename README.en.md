@@ -20,6 +20,9 @@ Open source, free, fully offline.
 | <img src="docs/mira.jpg" width="200" alt="The coach shows the frame to reach"> | <img src="docs/aggancio.jpg" width="200" alt="Framing reached, zoom applied"> | <img src="docs/stili.jpg" width="200" alt="Black and white look, live"> | <img src="docs/modifica.jpg" width="200" alt="Photo with instant frame and date"> |
 
 - 🎯 **Coach** – up to 3 framings per scene, each with the reason behind it
+- 👆 **Touch your subject** and the coach composes around it, whatever it is (long press only focuses)
+- 🧠 **Optional extra model** ([U²-Net](https://huggingface.co/wasi-master/u2netp-tflite)) for any kind of subject: download it with the browser from
+  Settings, then install the file. The app checks it before using it
 - 🎞️ **10 looks** with adjustable strength, live in the viewfinder
 - 🖼️ **Frames and date stamp**; the original is always kept untouched
 - ⏱️ **Series** of 2 to 20 photos, 1–10 seconds apart
@@ -27,7 +30,7 @@ Open source, free, fully offline.
 - 🔒 No account, ads or analytics – the app does not even have Internet permission
 
 Requires Android 8.0+. The interface is in English and Italian. Most phones need the `arm64-v8a` APK.
-This is a first release and still needs testing on many phones:
+Shell Cam is young and still needs testing on many phones:
 [reports are welcome](https://github.com/matthias-peterlini/Shell-Cam/issues).
 
 ## Build

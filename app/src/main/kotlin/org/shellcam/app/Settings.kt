@@ -38,6 +38,7 @@ class Settings(context: Context) {
 
     private var recipeState by mutableStateOf(Recipe.decode(prefs.getString("recipe", null)))
     private var autoShootState by mutableStateOf(prefs.getBoolean("autoShoot", false))
+    private var tapState by mutableStateOf(prefs.getBoolean("tapSubject", true))
     private var gridState by mutableStateOf(prefs.getBoolean("grid", true))
     private var countState by mutableStateOf(prefs.getInt("seriesCount", 1))
     private var intervalState by mutableStateOf(prefs.getInt("seriesInterval", 2))
@@ -48,6 +49,10 @@ class Settings(context: Context) {
     var autoShoot: Boolean
         get() = autoShootState
         set(v) { autoShootState = v; prefs.edit().putBoolean("autoShoot", v).apply() }
+    /** Touching the viewfinder picks the subject; otherwise it only focuses. */
+    var tapSubject: Boolean
+        get() = tapState
+        set(v) { tapState = v; prefs.edit().putBoolean("tapSubject", v).apply() }
     var grid: Boolean
         get() = gridState
         set(v) { gridState = v; prefs.edit().putBoolean("grid", v).apply() }

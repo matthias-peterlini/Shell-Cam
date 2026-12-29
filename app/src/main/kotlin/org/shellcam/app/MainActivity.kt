@@ -30,7 +30,8 @@ import androidx.lifecycle.lifecycleScope
 class MainActivity : ComponentActivity() {
     private val store by lazy { PhotoStore(this) }
     private val settings by lazy { Settings(this) }
-    private val engine by lazy { CameraEngine(this, lifecycleScope, store, settings) }
+    private val models by lazy { ModelStore(this) }
+    private val engine by lazy { CameraEngine(this, lifecycleScope, store, settings, models) }
     private var engineUsed = false
     private var cameraVisible = false
 
@@ -69,7 +70,7 @@ class MainActivity : ComponentActivity() {
                 BackHandler { inGallery = false }
                 GalleryScreen(store, onOpen = { open = it }, onClose = { inGallery = false })
             }
-            else -> CameraScreen(engine, settings, onFlip = { engine.flip(this) }, onGallery = {
+            else -> CameraScreen(engine, settings, models, onFlip = { engine.flip(this) }, onGallery = {
                 engine.stopCoach()
                 inGallery = true
             })
@@ -89,7 +90,7 @@ class MainActivity : ComponentActivity() {
             Modifier.fillMaxSize().background(Ink).padding(40.dp),
             Arrangement.spacedBy(28.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
         ) {
-            Pearl(Modifier.size(88.dp))
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.ic_shell), null, Modifier.size(168.dp))
             Text(stringResource(R.string.permission_text), color = Foam, textAlign = TextAlign.Center)
             Button(onClick = { ask.launch(needed()) }) { Text(stringResource(R.string.permission_button)) }
         }

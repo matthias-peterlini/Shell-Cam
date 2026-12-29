@@ -64,4 +64,19 @@
     <string name="look_dusk">Crepuscolo</string>
     <string name="look_pebble">Ciottolo</string>
     <string name="look_abyss">Abisso</string>
+    <string name="hint_idle_tap">Tocca la perla, oppure il soggetto</string>
+    <string name="tap_subject">Tocca per scegliere il soggetto</string>
+    <string name="model_title">Modello aggiuntivo per il soggetto</string>
+    <string name="model_intro">Aiuta la perla a trovare qualsiasi soggetto, non solo quelli comuni. 1. Scarica un modello con il browser. 2. Installa qui il file.</string>
+    <string name="model_small">U²-Net piccolo (consigliato)</string>
+    <string name="model_small_detail">4,6 MB · veloce</string>
+    <string name="model_full">U²-Net completo</string>
+    <string name="model_full_detail">88 MB · più preciso, più lento</string>
+    <string name="model_download">Scarica</string>
+    <string name="model_install">Installa da file</string>
+    <string name="model_checking">Verifico il modello…</string>
+    <string name="model_active">Attivo · %1$s · %2$d ms per scansione</string>
+    <string name="model_remove">Rimuovi</string>
+    <string name="model_failed">Questo file non funziona come modello per il soggetto. Scegli un file .tflite che da un\'immagine ricava la mappa del soggetto.</string>
+    <string name="no_browser">Nessun browser trovato</string>
 </resources>

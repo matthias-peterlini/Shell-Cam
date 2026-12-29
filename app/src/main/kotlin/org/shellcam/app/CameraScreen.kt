@@ -1,12 +1,19 @@
 package org.shellcam.app
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.graphics.Paint
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.net.Uri
+import android.text.format.Formatter
 import android.view.View
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -43,7 +50,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.shellcam.core.Box as Region
 import org.shellcam.core.Direction
 import org.shellcam.core.Look
@@ -54,7 +65,7 @@ import kotlin.math.atan2
 import kotlin.math.roundToInt
 
 @Composable
-fun CameraScreen(engine: CameraEngine, settings: Settings, onFlip: () -> Unit, onGallery: () -> Unit) {
+fun CameraScreen(engine: CameraEngine, settings: Settings, models: ModelStore, onFlip: () -> Unit, onGallery: () -> Unit) {
     var showSettings by remember { mutableStateOf(false) }
     val recipe = settings.recipe
     LaunchedEffect(recipe) {
@@ -71,15 +82,15 @@ fun CameraScreen(engine: CameraEngine, settings: Settings, onFlip: () -> Unit, o
         viewfinder = {
             AndroidView({ (engine.view.parent as? android.view.ViewGroup)?.removeView(engine.view); engine.view }, Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize()
-                .pointerInput(Unit) { detectTapGestures { engine.focus(it.x, it.y) } }
+                .pointerInput(Unit) { detectTapGestures(onLongPress = { engine.focus(it.x, it.y) }) { engine.touch(it.x, it.y) } }
                 .pointerInput(Unit) { detectTransformGestures { _, _, z, _ -> if (z != 1f) engine.zoomTo(engine.zoom * z) } })
         },
         thumbnail = { Thumbnail(engine.lastPhoto) },
-        onCoach = engine::scan, onCancel = engine::stopCoach, onNext = engine::nextIdea, onShoot = engine::shoot,
+        onCoach = { engine.scan() }, onCancel = engine::stopCoach, onNext = engine::nextIdea, onShoot = engine::shoot,
         onFlip = onFlip, onFlash = engine::toggleFlash, onZoom = engine::zoomTo, onGallery = onGallery,
         onSettings = { showSettings = true },
     )
-    if (showSettings) SettingsSheet(settings) { showSettings = false }
+    if (showSettings) SettingsSheet(settings, models) { showSettings = false }
 }
 
 /** Everything but the hardware, so it can be rendered in tests. */
@@ -91,7 +102,7 @@ fun CameraLayout(
     onZoom: (Float) -> Unit, onGallery: () -> Unit, onSettings: () -> Unit,
 ) {
     var showLooks by remember { mutableStateOf(false) }
-    val busy = coach is Coach.Aiming || coach == Coach.Scanning
+    val busy = coach is Coach.Aiming || coach is Coach.Scanning
     Column(Modifier.fillMaxSize().background(Ink).systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             if (flash != null) IconBtn(if (flash) R.drawable.ic_flash else R.drawable.ic_flash_off, R.string.flash, active = flash, onClick = onFlash)
@@ -104,8 +115,8 @@ fun CameraLayout(
             viewfinder()
             if (settings.grid && !busy) GridAndLevel()
             if (coach is Coach.Aiming) TargetOverlay(coach)
-            if (coach == Coach.Scanning) ScanOverlay()
-            Banner(coach, error, series, settings.seriesCount, Modifier.align(Alignment.TopCenter).padding(12.dp))
+            if (coach is Coach.Scanning) ScanOverlay(coach.at)
+            Banner(coach, error, series, settings, Modifier.align(Alignment.TopCenter).padding(12.dp))
             if (!busy) ZoomStops(zoom, zoomRange, onZoom, Modifier.align(Alignment.BottomCenter).padding(10.dp))
         }
 
@@ -123,7 +134,7 @@ fun CameraLayout(
                 Box(Modifier.size(52.dp).clip(CircleShape).background(Panel).clickable(onClick = onGallery)
                     .semantics { contentDescription = gallery }) { thumbnail() }
                 val pearl = stringResource(R.string.coach)
-                Pearl(Modifier.size(60.dp).clip(CircleShape).clickable(enabled = coach != Coach.Scanning, onClick = onCoach)
+                Pearl(Modifier.size(60.dp).clip(CircleShape).clickable(enabled = coach !is Coach.Scanning, onClick = onCoach)
                     .semantics { contentDescription = pearl })
                 Shutter(coach == Coach.Locked, series != null, onShoot)
                 IconBtn(R.drawable.ic_flip, R.string.flip, active = false, size = 52, onClick = onFlip)
@@ -151,15 +162,15 @@ fun IconBtn(icon: Int, label: Int, active: Boolean, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun Banner(coach: Coach, error: Int?, series: Int?, count: Int, modifier: Modifier) {
+private fun Banner(coach: Coach, error: Int?, series: Int?, settings: Settings, modifier: Modifier) {
     val title: String
     var detail: String? = null
     when {
         error != null -> title = stringResource(error)
-        series != null -> title = stringResource(R.string.series_running, series, count)
+        series != null -> title = stringResource(R.string.series_running, series, settings.seriesCount)
         else -> title = stringResource(when (coach) {
-            Coach.Idle -> R.string.hint_idle
-            Coach.Scanning -> R.string.scanning
+            Coach.Idle -> if (settings.tapSubject) R.string.hint_idle_tap else R.string.hint_idle
+            is Coach.Scanning -> R.string.scanning
             Coach.Locked -> R.string.locked
             is Coach.Problem -> coach.message
             is Coach.Aiming -> {
@@ -219,13 +230,20 @@ private fun TargetOverlay(aim: Coach.Aiming) = Canvas(Modifier.fillMaxSize()) {
 }
 
 @Composable
-private fun ScanOverlay() {
+private fun ScanOverlay(at: android.graphics.PointF?) {
     // A still frame under test/inspection: endless animations never go idle.
     val phase = if (LocalInspectionMode.current) 0.5f else {
         val t = rememberInfiniteTransition(label = "scan")
         t.animateFloat(0f, 1f, infiniteRepeatable(tween(1100)), label = "scan").value
     }
     Canvas(Modifier.fillMaxSize()) {
+        if (at != null) {
+            // The user chose: rings around the finger instead of sweeping the scene.
+            val c = Offset(at.x * size.width, at.y * size.height)
+            drawCircle(Shell.copy(alpha = 1 - phase), (14 + 46 * phase).dp.toPx(), c, style = Stroke(2.5.dp.toPx()))
+            drawCircle(Color.White, 7.dp.toPx(), c)
+            return@Canvas
+        }
         val y = size.height * phase
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, Shell.copy(alpha = 0.35f)), y - 90.dp.toPx(), y),
             Offset(0f, y - 90.dp.toPx()), Size(size.width, 90.dp.toPx()))
@@ -321,12 +339,13 @@ private fun Thumbnail(photo: Photo?) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsSheet(settings: Settings, onClose: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose) { SettingsContent(settings) }
+private fun SettingsSheet(settings: Settings, models: ModelStore, onClose: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onClose) { SettingsContent(settings, models) }
 }
 
 @Composable
-fun SettingsContent(settings: Settings) = Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 28.dp), Arrangement.spacedBy(14.dp)) {
+fun SettingsContent(settings: Settings, models: ModelStore) = Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 28.dp), Arrangement.spacedBy(14.dp)) {
+    SwitchRow(R.string.tap_subject, settings.tapSubject) { settings.tapSubject = it }
     SwitchRow(R.string.auto_shoot, settings.autoShoot) { settings.autoShoot = it }
     SwitchRow(R.string.grid, settings.grid) { settings.grid = it }
     HorizontalDivider()
@@ -341,6 +360,46 @@ fun SettingsContent(settings: Settings) = Column(Modifier.padding(horizontal = 2
         Slider(settings.seriesInterval.toFloat(), { settings.seriesInterval = it.roundToInt() }, valueRange = 1f..10f, steps = 8)
     HorizontalDivider()
     FrameOptions(settings.recipe) { settings.recipe = it }
+    HorizontalDivider()
+    ModelSection(models)
+}
+
+/** Optional subject model: download with the browser, then install from the file. */
+@Composable
+private fun ModelSection(models: ModelStore) {
+    val context = LocalContext.current
+    val scope = (LocalLifecycleOwner.current).lifecycleScope
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        // Tied to the activity: closing the panel must not interrupt the installation.
+        if (uri != null) scope.launch { models.install(uri) }
+    }
+    val model = models.installed
+    Text(stringResource(R.string.model_title), fontWeight = FontWeight.SemiBold)
+    if (model == null) Text(stringResource(R.string.model_intro), color = Mist, fontSize = 13.sp)
+    else Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(model.name, color = Shell, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.model_active, Formatter.formatShortFileSize(context, model.bytes), model.millis), color = Mist, fontSize = 13.sp)
+        }
+        TextButton({ models.remove() }, enabled = !models.busy) { Text(stringResource(R.string.model_remove)) }
+    }
+    if (model == null) for (m in SuggestedModel.entries) Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(m.title))
+            Text(stringResource(m.detail), color = Mist, fontSize = 13.sp)
+        }
+        TextButton({
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(m.url)))
+            } catch (e: ActivityNotFoundException) {
+                Toast.makeText(context, R.string.no_browser, Toast.LENGTH_LONG).show()
+            }
+        }) { Text(stringResource(R.string.model_download)) }
+    }
+    if (models.failed) Text(stringResource(R.string.model_failed), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+    OutlinedButton({ pick.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth(), enabled = !models.busy) {
+        Text(stringResource(if (models.busy) R.string.model_checking else R.string.model_install))
+    }
 }
 
 @Composable

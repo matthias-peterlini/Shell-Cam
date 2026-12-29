@@ -1,6 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="18 18 72 72">
-  <rect x="18" y="18" width="72" height="72" rx="17" fill="#0E0F12"/>
-  <path fill="#F3C9B5" d="M54,30C70,30 82,43 80,56C78,66 68,72 62,77L46,77C40,72 30,66 28,56C26,43 38,30 54,30Z"/>
-  <path fill="none" stroke="#B9705A" stroke-width="2.2" stroke-linecap="round" d="M54,75L54,34M51,75L41,37M57,75L67,37M48,75L32,48M60,75L76,48"/>
-  <circle cx="54" cy="54" r="8" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="18 18 72 72">
+<defs>
+<radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="54" cy="44" r="52"><stop offset="0" stop-color="#2B3140"/><stop offset="1" stop-color="#0E0F12"/></radialGradient>
+<radialGradient id="p" gradientUnits="userSpaceOnUse" cx="51" cy="70.2" r="15"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#F7EAE8"/><stop offset=".75" stop-color="#D5CBE2"/><stop offset="1" stop-color="#93AEC4"/></radialGradient>
+<radialGradient id="s0" gradientUnits="userSpaceOnUse" cx="54" cy="74" r="48"><stop offset=".25" stop-color="#B9563F"/><stop offset="1" stop-color="#E98C73"/></radialGradient>
+<radialGradient id="s1" gradientUnits="userSpaceOnUse" cx="54" cy="74" r="48"><stop offset=".25" stop-color="#CB6B52"/><stop offset="1" stop-color="#F2A98F"/></radialGradient>
+<radialGradient id="s2" gradientUnits="userSpaceOnUse" cx="54" cy="74" r="48"><stop offset=".25" stop-color="#E08C72"/><stop offset="1" stop-color="#FBD0BC"/></radialGradient>
+<radialGradient id="s3" gradientUnits="userSpaceOnUse" cx="54" cy="74" r="48"><stop offset=".25" stop-color="#CB6B52"/><stop offset="1" stop-color="#F2A98F"/></radialGradient>
+<radialGradient id="s4" gradientUnits="userSpaceOnUse" cx="54" cy="74" r="48"><stop offset=".25" stop-color="#B9563F"/><stop offset="1" stop-color="#E98C73"/></radialGradient>
+</defs>
+<rect x="18" y="18" width="72" height="72" rx="17" fill="url(#bg)"/>
+<path d="M54.00,74.00L32.03,62.07A4.98,4.98 0 0 1 38.44,54.43Z" fill="url(#s0)"/>
+<path d="M54.00,74.00L33.78,46.67A6.78,6.78 0 0 1 46.06,40.94Z" fill="url(#s1)"/>
+<path d="M54.00,74.00L46.32,36.27A7.68,7.68 0 0 1 61.68,36.27Z" fill="url(#s2)"/>
+<path d="M54.00,74.00L61.94,40.94A6.78,6.78 0 0 1 74.22,46.67Z" fill="url(#s3)"/>
+<path d="M54.00,74.00L69.56,54.43A4.98,4.98 0 0 1 75.97,62.07Z" fill="url(#s4)"/>
+<circle cx="54" cy="74" r="10.5" fill="#13151B"/>
+<circle cx="54" cy="74" r="8.5" fill="url(#p)"/>
+<circle cx="50.4" cy="70" r="1.9" fill="#fff"/>
 </svg>

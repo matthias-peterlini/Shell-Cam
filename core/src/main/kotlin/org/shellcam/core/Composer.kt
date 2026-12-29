@@ -22,10 +22,15 @@ data class Shot(val box: Box, val score: Float, val reason: Reason) {
  */
 class Composer(private val maxZoom: Float = 4f) {
 
-    fun compose(frame: RgbFrame, detected: List<Subject>, count: Int = 3): List<Shot> {
+    /** @param chosen what the user pointed at: every framing is then built around it. */
+    fun compose(frame: RgbFrame, detected: List<Subject>, chosen: Subject? = null, count: Int = 3): List<Shot> {
         val saliency = SaliencyMap.of(frame)
-        val subjects = pickSubjects(detected, saliency)
-        val candidates = candidates(subjects).map { score(it, subjects, saliency) }.sortedByDescending { it.score }
+        var subjects = pickSubjects(detected, saliency)
+        if (chosen != null) {
+            val main = chosenTarget(chosen, detected)
+            subjects = listOf(main) + subjects.filter { it.people == 1 && it.box.iou(main.box) < 0.5f && !main.box.contains(it.focusX, it.focusY) }
+        }
+        val candidates = candidates(if (chosen != null) subjects.take(1) else subjects).map { score(it, subjects, saliency) }.sortedByDescending { it.score }
         val chosen = ArrayList<Shot>()
         for (shot in candidates) {
             if (chosen.none { it.box.iou(shot.box) > 0.55f }) chosen += shot
@@ -38,33 +43,31 @@ class Composer(private val maxZoom: Float = 4f) {
 
     private fun pickSubjects(detected: List<Subject>, saliency: SaliencyMap): List<Target> {
         val targets = ArrayList<Target>()
-        val good = detected.filter { it.confidence >= 0.35f && it.box.area > 0.0008f }
+        val seen = detected.filter { it.confidence >= 0.35f && it.box.area > 0.0008f }
+        // An eye on a face is not a subject of its own: whoever it belongs to is.
+        val living = seen.filter { it.kind == SubjectKind.FACE || it.kind == SubjectKind.PERSON || it.kind == SubjectKind.ANIMAL }
+        val good = seen.filterNot { s ->
+            s.kind == SubjectKind.SALIENT && living.any {
+                it.box.area > 2 * s.box.area && it.box.intersectionArea(s.box) > 0.9f * s.box.area
+            }
+        }
         val largestFace = good.filter { it.kind == SubjectKind.FACE }.maxOfOrNull { it.box.area } ?: 0f
         // Tiny faces next to a big one are passers-by.
         val faces = good.filter { it.kind == SubjectKind.FACE && it.box.area >= largestFace * 0.2f }
-        for (f in faces) {
-            // The whole person when known, otherwise an estimate of head and shoulders.
-            val person = good.filter { it.kind == SubjectKind.PERSON && it.box.contains(f.box.centerX, f.box.centerY) }
-                .minByOrNull { it.box.area }?.box
-            val bust = Box(
-                f.box.left - f.box.width * 0.6f, f.box.top - f.box.height * 0.45f,
-                f.box.right + f.box.width * 0.6f, f.box.bottom + f.box.height * 1.1f,
-            ).clamped()
-            // Do not demand the full body of somebody whose face is already large.
-            val box = if (person != null && f.box.height < 0.12f) person.union(f.box) else bust
-            targets += Target(box, f.box.centerX, f.box.centerY, SubjectKind.FACE, 1, 1f * f.confidence)
-        }
+        for (f in faces) targets += faceTarget(f, good)
         if (faces.size > 1) {
             val all = targets.map { it.box }.reduce(Box::union)
             val heads = faces.map { it.box }.reduce(Box::union)
             targets.add(0, Target(all, heads.centerX, heads.centerY, SubjectKind.FACE, faces.size, 1.25f))
         }
         for (s in good) {
-            if (s.kind == SubjectKind.FACE || s.box.area > 0.85f) continue
+            if (s.kind == SubjectKind.FACE || (s.box.area > 0.85f && s !in living)) continue
             if (s.kind == SubjectKind.PERSON && faces.any { s.box.contains(it.box.centerX, it.box.centerY) }) continue
             val base = when (s.kind) {
                 SubjectKind.PERSON, SubjectKind.ANIMAL -> 0.95f
                 SubjectKind.FOOD -> 0.8f
+                // Only a dedicated model reports these: it looked at the whole scene and chose.
+                SubjectKind.SALIENT -> 0.9f
                 else -> 0.6f
             }
             // Bigger and more central things are more likely to be what the user points at.
@@ -73,10 +76,31 @@ class Composer(private val maxZoom: Float = 4f) {
             val focusY = if (s.kind == SubjectKind.PERSON) s.box.top + s.box.height * 0.2f else s.box.centerY
             targets += Target(s.box, s.box.centerX, focusY, s.kind, 1, base * s.confidence.coerceAtLeast(0.5f) * prominence)
         }
-        saliency.mainRegion()?.let {
+        if (seen.none { it.kind == SubjectKind.SALIENT }) saliency.mainRegion()?.let {
             targets += Target(it, it.centerX, it.centerY, SubjectKind.SALIENT, 1, if (targets.isEmpty()) 0.6f else 0.25f)
         }
         return targets.sortedByDescending { it.weight }.take(6)
+    }
+
+    private fun faceTarget(f: Subject, all: List<Subject>): Target {
+        // The whole person when known, otherwise an estimate of head and shoulders.
+        val person = all.filter { it.kind == SubjectKind.PERSON && it.box.contains(f.box.centerX, f.box.centerY) }
+            .minByOrNull { it.box.area }?.box
+        val bust = Box(
+            f.box.left - f.box.width * 0.6f, f.box.top - f.box.height * 0.45f,
+            f.box.right + f.box.width * 0.6f, f.box.bottom + f.box.height * 1.1f,
+        ).clamped()
+        // Do not demand the full body of somebody whose face is already large.
+        val box = if (person != null && f.box.height < 0.12f) person.union(f.box) else bust
+        return Target(box, f.box.centerX, f.box.centerY, SubjectKind.FACE, 1, f.confidence)
+    }
+
+    private fun chosenTarget(s: Subject, detected: List<Subject>): Target {
+        if (s.kind == SubjectKind.FACE) return faceTarget(s, detected)
+        val face = if (s.kind != SubjectKind.PERSON) null
+        else detected.filter { it.kind == SubjectKind.FACE && s.box.contains(it.box.centerX, it.box.centerY) }.maxByOrNull { it.box.area }
+        val focusY = face?.box?.centerY ?: if (s.kind == SubjectKind.PERSON) s.box.top + s.box.height * 0.2f else s.box.centerY
+        return Target(s.box, face?.box?.centerX ?: s.box.centerX, focusY, s.kind, 1, 1f)
     }
 
     private class Candidate(val box: Box, val target: Target?)

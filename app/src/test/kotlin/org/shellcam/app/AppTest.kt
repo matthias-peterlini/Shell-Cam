@@ -96,8 +96,10 @@ class AppTest {
 
     @Test fun settingsScreen() {
         val s = Settings(context).apply { seriesCount = 5 }
-        compose.setContent { ShellTheme { Surface { SettingsContent(s) } } }
+        compose.setContent { ShellTheme { Surface { SettingsContent(s, ModelStore(context)) } } }
         screenshot("settings")
+        compose.onNodeWithText("Installa da file").performScrollTo().assertIsEnabled()
+        screenshot("settings_model")
         compose.onNodeWithText("Data").performScrollTo().performClick()
         assertTrue(Settings(context).recipe.stamp)
     }
@@ -143,5 +145,25 @@ class AppTest {
         assertArrayEquals(before, photo.file.readBytes())
         store.delete(photo)
         assertTrue(store.list().isEmpty())
+    }
+
+    @Test fun touchedSubjectScreen() {
+        compose.mainClock.autoAdvance = false // the scan animation never ends
+        compose.setContent { Camera(Coach.Scanning(android.graphics.PointF(0.68f, 0.62f)), Settings(context)) }
+        compose.onNodeWithText("Guardo la scena…").assertExists()
+    }
+
+    private fun uriOf(name: String, bytes: ByteArray) =
+        android.net.Uri.fromFile(File(context.cacheDir, name).apply { writeBytes(bytes) })
+
+    @Test fun brokenModelsAreRejectedAndKeepThePreviousOne() = kotlinx.coroutines.runBlocking {
+        val store = ModelStore(context) { throw IllegalArgumentException("unsupported") }
+        for (bytes in listOf(ByteArray(0), ByteArray(5000), "<html>not found</html>".toByteArray(), "xxxxTFL3rest".toByteArray())) {
+            store.install(uriOf("m.tflite", bytes))
+            assertTrue(store.failed); assertFalse(store.busy); assertNull(store.file); assertNull(store.installed)
+        }
+        assertEquals(0, File(context.filesDir, "models").listFiles()!!.size)
+        store.install(android.net.Uri.fromFile(File("/does/not/exist")))
+        assertTrue(store.failed)
     }
 }

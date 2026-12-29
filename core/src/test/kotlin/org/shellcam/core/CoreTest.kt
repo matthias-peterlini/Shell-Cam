@@ -169,3 +169,76 @@ class LookTest {
         apply(it.matrix(1f), 128f, 128f, 128f).forEach { v -> assertTrue(v in 105f..160f, "${it.id} $v") }
     }
 }
+
+class ChosenSubjectTest {
+    private val w = 96
+    private val h = 128
+    private val big = Box(0.05f, 0.1f, 0.45f, 0.4f)
+    private val small = Box(0.7f, 0.7f, 0.85f, 0.8f)
+    private val frame = RgbFrame(w, h, IntArray(w * h) {
+        val x = (it % w + 0.5f) / w; val y = (it / w + 0.5f) / h
+        if (big.contains(x, y)) 0xFFFF0000.toInt() else if (small.contains(x, y)) 0xFF507090.toInt() else 0xFF708070.toInt()
+    })
+    private fun mask(vararg boxes: Box) = Mask(w, h, FloatArray(w * h) {
+        if (boxes.any { b -> b.contains((it % w + 0.5f) / w, (it / w + 0.5f) / h) }) 0.9f else 0.05f
+    })
+
+    @Test fun framesWhatWasTappedNotWhatStandsOut() {
+        val detected = listOf(Subject(big, SubjectKind.ANIMAL, 0.95f))
+        val chosen = subjectAt(0.78f, 0.75f, mask(small), detected)
+        assertEquals(SubjectKind.SALIENT, chosen.kind)
+        val shots = Composer().compose(frame, detected, chosen)
+        assertTrue(shots.isNotEmpty())
+        shots.forEach { assertTrue(it.box.intersectionArea(small) / small.area > 0.95f, "$it") }
+        assertTrue(shots.first().zoom > 1.5f)
+    }
+
+    @Test fun regionIsTheOneUnderTheFinger() {
+        val m = mask(big, small)
+        assertTrue(assertNotNull(m.regionAt(0.78f, 0.75f)).iou(small) > 0.85f)
+        assertTrue(assertNotNull(m.regionAt(0.87f, 0.75f)).iou(small) > 0.85f, "near miss")
+        assertNull(m.regionAt(0.5f, 0.95f))
+        assertTrue(assertNotNull(m.mainRegion()).iou(big) > 0.85f)
+        assertNull(mask().mainRegion())
+    }
+
+    @Test fun fallsBackWhenSegmentationFails() {
+        val dog = Subject(big, SubjectKind.ANIMAL, 0.6f)
+        assertEquals(SubjectKind.ANIMAL, subjectAt(0.2f, 0.2f, null, listOf(dog)).kind)
+        val nothing = subjectAt(0.98f, 0.02f, mask(), emptyList())
+        assertTrue(nothing.box.right <= 1f && nothing.box.top >= 0f)
+        assertTrue(Composer().compose(frame, emptyList(), nothing).isNotEmpty())
+    }
+
+    @Test fun tappingAFaceMakesAPortrait() {
+        val a = Subject(Box(0.2f, 0.4f, 0.3f, 0.48f), SubjectKind.FACE, 0.9f)
+        val b = Subject(Box(0.7f, 0.4f, 0.8f, 0.48f), SubjectKind.FACE, 0.9f)
+        val best = Composer().compose(frame, listOf(a, b), subjectAt(0.75f, 0.44f, null, listOf(a, b))).first()
+        assertEquals(Reason.PORTRAIT, best.reason)
+        assertTrue(best.box.contains(0.75f, 0.44f) && !best.box.contains(0.25f, 0.44f), "$best")
+    }
+
+    @Test fun dedicatedModelBeatsContrast() {
+        val best = Composer().compose(frame, listOf(Subject(small, SubjectKind.SALIENT, 0.95f))).first()
+        assertTrue(best.box.intersectionArea(small) / small.area > 0.95f, "$best")
+        assertTrue(best.box.intersectionArea(big) / big.area < 0.5f, "$best")
+    }
+
+    @Test fun eyeOfAnAnimalIsNotTheSubject() {
+        val eye = Subject(Box(0.1f, 0.3f, 0.35f, 0.42f), SubjectKind.SALIENT, 0.9f)
+        val cat = Subject(Box(0f, 0.05f, 1f, 1f), SubjectKind.ANIMAL, 0.8f)
+        assertTrue(Composer().compose(frame, listOf(cat, eye)).first().zoom < 1.5f)
+    }
+
+    @Test fun tensorLayoutsAndScales() {
+        val f = RgbFrame(2, 1, intArrayOf(0xFFFF0000.toInt(), 0xFF0000FF.toInt()))
+        val last = SubjectTensor.encode(f, false)
+        val first = SubjectTensor.encode(f, true)
+        for (i in 0..1) for (c in 0..2) assertEquals(last[i * 3 + c], first[c * 2 + i])
+        assertEquals((1 - 0.485f) / 0.229f, last[0], 1e-4f)
+        assertEquals((1 - 0.406f) / 0.225f, last[5], 1e-4f)
+        assertContentEquals(floatArrayOf(0.25f, 0.5f), SubjectTensor.decode(listOf(floatArrayOf(0f, 1f), floatArrayOf(0.5f, 0f)), 2, 1).values)
+        assertContentEquals(floatArrayOf(0f, 1f), SubjectTensor.decode(listOf(floatArrayOf(-9f, 4f)), 2, 1).values)
+        assertFails { SubjectTensor.decode(listOf(floatArrayOf(Float.NaN, 1f)), 2, 1) }
+    }
+}
