@@ -1,0 +1,61 @@
+package org.shellcam.app
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import org.shellcam.core.Look
+
+enum class PhotoFrame(val label: Int) {
+    NONE(R.string.frame_none), WHITE(R.string.frame_white), INSTANT(R.string.frame_instant), DARK(R.string.frame_dark)
+}
+
+/** How a photo is developed. Stored next to each original so it can always be changed. */
+data class Recipe(
+    val look: Look = Look.NATURAL,
+    val strength: Float = 0.8f,
+    val frame: PhotoFrame = PhotoFrame.NONE,
+    val stamp: Boolean = false,
+) {
+    fun encode() = listOf(look.id, strength, frame.name, stamp).joinToString(";")
+
+    companion object {
+        fun decode(text: String?): Recipe {
+            val p = text?.trim()?.split(";") ?: return Recipe()
+            return Recipe(
+                Look.byId(p.getOrNull(0)),
+                p.getOrNull(1)?.toFloatOrNull()?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.8f,
+                PhotoFrame.entries.firstOrNull { it.name == p.getOrNull(2) } ?: PhotoFrame.NONE,
+                p.getOrNull(3) == "true",
+            )
+        }
+    }
+}
+
+/** User preferences, observable by Compose and persisted on every change. */
+class Settings(context: Context) {
+    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    private var recipeState by mutableStateOf(Recipe.decode(prefs.getString("recipe", null)))
+    private var autoShootState by mutableStateOf(prefs.getBoolean("autoShoot", false))
+    private var gridState by mutableStateOf(prefs.getBoolean("grid", true))
+    private var countState by mutableStateOf(prefs.getInt("seriesCount", 1))
+    private var intervalState by mutableStateOf(prefs.getInt("seriesInterval", 2))
+
+    var recipe: Recipe
+        get() = recipeState
+        set(v) { recipeState = v; prefs.edit().putString("recipe", v.encode()).apply() }
+    var autoShoot: Boolean
+        get() = autoShootState
+        set(v) { autoShootState = v; prefs.edit().putBoolean("autoShoot", v).apply() }
+    var grid: Boolean
+        get() = gridState
+        set(v) { gridState = v; prefs.edit().putBoolean("grid", v).apply() }
+    /** 1 = single photo. */
+    var seriesCount: Int
+        get() = countState
+        set(v) { countState = v; prefs.edit().putInt("seriesCount", v).apply() }
+    var seriesInterval: Int
+        get() = intervalState
+        set(v) { intervalState = v; prefs.edit().putInt("seriesInterval", v).apply() }
+}

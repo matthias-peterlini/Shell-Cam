@@ -1,0 +1,111 @@
+package org.shellcam.app
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.view.KeyEvent
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.lifecycleScope
+
+class MainActivity : ComponentActivity() {
+    private val store by lazy { PhotoStore(this) }
+    private val settings by lazy { Settings(this) }
+    private val engine by lazy { CameraEngine(this, lifecycleScope, store, settings) }
+    private var engineUsed = false
+    private var cameraVisible = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent { ShellTheme { App() } }
+    }
+
+    private fun granted() = needed().all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
+
+    private fun needed() = buildList {
+        add(Manifest.permission.CAMERA)
+        if (Build.VERSION.SDK_INT <= 28) add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+    }.toTypedArray()
+
+    @Composable
+    private fun App() {
+        var allowed by remember { mutableStateOf(granted()) }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { allowed = granted() }
+        if (!allowed) { Permission { allowed = granted() }; return }
+
+        var inGallery by remember { mutableStateOf(false) }
+        var open by remember { mutableStateOf<Photo?>(null) }
+        LaunchedEffect(Unit) { engineUsed = true; engine.bind(this@MainActivity) }
+        SideEffect { cameraVisible = open == null && !inGallery }
+
+        val photo = open
+        when {
+            photo != null -> {
+                fun close() { open = null; engine.refreshLastPhoto() }
+                BackHandler { close() }
+                EditScreen(photo, store, onClose = ::close)
+            }
+            inGallery -> {
+                BackHandler { inGallery = false }
+                GalleryScreen(store, onOpen = { open = it }, onClose = { inGallery = false })
+            }
+            else -> CameraScreen(engine, settings, onFlip = { engine.flip(this) }, onGallery = {
+                engine.stopCoach()
+                inGallery = true
+            })
+        }
+    }
+
+    @Composable
+    private fun Permission(onResult: () -> Unit) {
+        val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+            onResult()
+            // Android stops showing the dialog after repeated refusals: send the user to the settings page.
+            if (result.isNotEmpty() && result.any { !it.value && !shouldShowRequestPermissionRationale(it.key) }) startActivity(
+                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+            )
+        }
+        Column(
+            Modifier.fillMaxSize().background(Ink).padding(40.dp),
+            Arrangement.spacedBy(28.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+        ) {
+            Pearl(Modifier.size(88.dp))
+            Text(stringResource(R.string.permission_text), color = Foam, textAlign = TextAlign.Center)
+            Button(onClick = { ask.launch(needed()) }) { Text(stringResource(R.string.permission_button)) }
+        }
+    }
+
+    /** Volume keys work as a shutter, like in every camera app. */
+    override fun onKeyDown(code: Int, event: KeyEvent): Boolean {
+        if (code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_UP) if (engineUsed && cameraVisible) {
+            if (event.repeatCount == 0) engine.shoot()
+            return true
+        }
+        return super.onKeyDown(code, event)
+    }
+
+    override fun onDestroy() {
+        if (engineUsed) engine.release()
+        super.onDestroy()
+    }
+}
