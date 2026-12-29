@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
             photo != null -> {
                 fun close() { open = null; engine.refreshLastPhoto() }
                 BackHandler { close() }
-                EditScreen(photo, store, onClose = ::close)
+                EditScreen(photo, store, engine::complete, onClose = ::close)
             }
             inGallery -> {
                 BackHandler { inGallery = false }

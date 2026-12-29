@@ -6,7 +6,7 @@
 
 --words refreshes the vocabulary only.
 
-Only the image half of TinyCLIP ships with the app. The words in subjects.tsv and scenes.tsv are
+Only the image half of TinyCLIP ships with the app. The words in subjects.tsv, scenes.tsv and moods.tsv are
 turned into vectors here, so adding a word means editing those files and running this again.
 """
 import os, sys, tempfile
@@ -40,10 +40,11 @@ def embed(prompts, templates):
     return (total / total.norm(dim=-1, keepdim=True)).numpy()
 
 
-subjects, scenes = rows("subjects.tsv"), rows("scenes.tsv")
+subjects, scenes, moods = rows("subjects.tsv"), rows("scenes.tsv"), rows("moods.tsv")
 vectors = np.concatenate([
     embed([r[1] for r in subjects], ["a photo of {}.", "a close-up photo of {}.", "{}.", "a photo of {} in the scene."]),
     embed([r[0] for r in scenes], ["a photo of {}.", "a photo taken in {}.", "{}."]),
+    embed([r[1] for r in moods], ["a photo of {}.", "{}."]),
 ])
 # One signed byte per number: the app normalises each vector again when loading.
 np.round(vectors / np.abs(vectors).max(1, keepdims=True) * 127).astype(np.int8).tofile(os.path.join(assets, "describer.bin"))
@@ -52,6 +53,8 @@ with open(os.path.join(assets, "describer.tsv"), "w", encoding="utf-8") as f:
         f.write("\t".join(["subject", group, en, "", it, ""]) + "\n")
     for _, en, en_where, it, it_where in scenes:
         f.write("\t".join(["scene", "", en, en_where, it, it_where]) + "\n")
+    for mood, prompt in moods:
+        f.write("\t".join(["mood", mood, prompt, "", "", ""]) + "\n")
 
 
 class Eye(torch.nn.Module):

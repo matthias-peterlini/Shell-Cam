@@ -126,7 +126,7 @@ class AppTest {
     }
 
     @Test fun recipesSurviveStorageAndGarbage() {
-        val r = Recipe(Look.DUSK, 0.35f, PhotoFrame.DARK, true)
+        val r = Recipe(Look.AI, 0.35f, PhotoFrame.DARK, true, org.shellcam.core.Mood.SUNSET)
         assertEquals(r, Recipe.decode(r.encode()))
         for (bad in listOf(null, "", ";;;;", "x;NaN;y;z")) assertEquals(Recipe(), Recipe.decode(bad))
     }
@@ -189,5 +189,26 @@ class AppTest {
         val en = org.shellcam.core.Describer(words, vectors, false)
         assertEquals("Gatto in giardino", it.describe(vector("Cat"), vector("Garden")))
         assertEquals("Cat in the garden", en.describe(vector("Cat"), vector("Garden")))
+    }
+
+    @Test fun aiGradingIsTheDefaultAndNamesWhatItSees() {
+        val fresh = Settings(context)
+        assertEquals(Look.AI, fresh.recipe.look)
+        compose.setContent { ShellTheme { LookPicker(fresh.recipe, org.shellcam.core.Mood.SUNSET) {} } }
+        compose.onNodeWithText("AI grading · Tramonto").assertIsDisplayed()
+    }
+
+    @Test fun gradingStaysInsideThePictureAndMatchesAtAnySize() {
+        val recipe = Recipe(Look.AI, 1f, PhotoFrame.WHITE, mood = org.shellcam.core.Mood.SEA)
+        val big = Developer.develop(scene(1200, 1600), recipe, 0)
+        val small = Developer.develop(scene(300, 400), recipe, 0)
+        assertEquals("frame untouched", 0xFFFBFAF6.toInt(), big.getPixel(5, 5))
+        for ((x, y) in listOf(0.3f to 0.3f, 0.3f to 0.85f, 0.67f to 0.61f)) {
+            val a = big.getPixel((x * big.width).toInt(), (y * big.height).toInt())
+            val b = small.getPixel((x * small.width).toInt(), (y * small.height).toInt())
+            for (s in listOf(0, 8, 16)) assertEquals((a shr s and 255).toFloat(), (b shr s and 255).toFloat(), 8f)
+        }
+        val plain = Developer.develop(scene(300, 400), Recipe(frame = PhotoFrame.WHITE), 0)
+        assertNotEquals(plain.getPixel(100, 100), small.getPixel(100, 100))
     }
 }

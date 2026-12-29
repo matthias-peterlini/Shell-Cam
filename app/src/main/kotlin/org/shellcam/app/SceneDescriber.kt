@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import org.shellcam.core.Box
 import org.shellcam.core.Describer
+import org.shellcam.core.Mood
 import org.shellcam.core.Shot
 import org.shellcam.core.SubjectKind
 import org.tensorflow.lite.Interpreter
@@ -41,6 +42,9 @@ class SceneDescriber(context: Context) {
         }
         return out
     }
+
+    /** The kind of picture, which decides how AI grading treats it. */
+    fun mood(picture: Bitmap): Mood = describer.mood(look(picture))
 
     fun close() = eye.close()
 

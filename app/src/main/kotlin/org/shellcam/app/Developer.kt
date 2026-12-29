@@ -1,10 +1,14 @@
 package org.shellcam.app
 
 import android.graphics.*
+import org.shellcam.core.Grade
 import org.shellcam.core.Look
+import org.shellcam.core.Mood
+import org.shellcam.core.RgbFrame
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.stream.IntStream
 import kotlin.math.min
 import kotlin.random.Random
 
@@ -26,9 +30,11 @@ object Developer {
         canvas.drawColor(if (recipe.frame == PhotoFrame.DARK) 0xFF141416.toInt() else 0xFFFBFAF6.toInt())
 
         canvas.save()
-        canvas.translate(margins.left, margins.top)
+        // Whole pixels, so that grading finds the picture exactly where it was drawn.
+        canvas.translate(margins.left.toInt().toFloat(), margins.top.toInt().toFloat())
         canvas.clipRect(0, 0, w, h)
         canvas.drawBitmap(source, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = filter(recipe) })
+        if (recipe.look == Look.AI) grade(source, out, margins.left.toInt(), margins.top.toInt(), recipe)
         val area = RectF(0f, 0f, w.toFloat(), h.toFloat())
         val vignette = recipe.look.vignette * recipe.strength
         if (vignette > 0) canvas.drawRect(area, Paint().apply {
@@ -59,7 +65,31 @@ object Developer {
     }
 
     fun filter(recipe: Recipe): ColorFilter? =
-        if (recipe.look == Look.NATURAL) null else ColorMatrixColorFilter(recipe.look.matrix(recipe.strength))
+        if (recipe.look == Look.NATURAL || recipe.look == Look.AI) null else ColorMatrixColorFilter(recipe.look.matrix(recipe.strength))
+
+    /** A small version is enough to judge light and colour, and gives previews and saved files the same grade. */
+    fun analysed(source: Bitmap): RgbFrame {
+        var b = source
+        while (min(b.width, b.height) >= 128) b = Bitmap.createScaledBitmap(b, b.width / 2, b.height / 2, true)
+        val px = IntArray(b.width * b.height)
+        b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
+        return RgbFrame(b.width, b.height, px)
+    }
+
+    private fun grade(source: Bitmap, out: Bitmap, left: Int, top: Int, recipe: Recipe) {
+        val grade = Grade.of(analysed(source), recipe.mood ?: Mood.NEUTRAL, recipe.strength)
+        val w = source.width
+        val h = source.height
+        val band = 64
+        IntStream.range(0, (h + band - 1) / band).parallel().forEach { i ->
+            val y = i * band
+            val rows = min(band, h - y)
+            val px = IntArray(w * rows)
+            out.getPixels(px, 0, w, left, top + y, w, rows)
+            grade.apply(px)
+            out.setPixels(px, 0, w, left, top + y, w, rows)
+        }
+    }
 
     /** The orange date of old compact cameras. */
     private fun stamp(canvas: Canvas, w: Int, h: Int, unit: Float, takenAt: Long) {

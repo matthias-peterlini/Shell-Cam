@@ -73,6 +73,10 @@ class CameraEngine(
     private val reader = SceneReader(context, models)
     @OptIn(ExperimentalCoroutinesApi::class)
     private val describing = Dispatchers.Default.limitedParallelism(1)
+    /** Live preview of AI grading: what it recognised and the colour matrix closest to the grade. */
+    class Tone(val mood: Mood, val matrix: FloatArray)
+    var tone by mutableStateOf<Tone?>(null); private set
+    @Volatile private var toneDue = 0L
     private val lazyDescriber = lazy { SceneDescriber(context) }
     private val describer by lazyDescriber
     private var descriptions = emptyMap<Shot, String>()
@@ -276,7 +280,10 @@ class CameraEngine(
     private fun analyse(image: ImageProxy) {
         val r = round
         try {
-            if (r == null) return
+            if (r == null) {
+                previewTone(image)
+                return
+            }
             if (r.session == null) {
                 if (round === r) round = null
                 val bitmap = image.upright()
@@ -313,6 +320,41 @@ class CameraEngine(
         } finally {
             image.close()
         }
+    }
+
+    /** Every couple of seconds is plenty, and spares the battery. */
+    private fun previewTone(image: ImageProxy) {
+        val now = SystemClock.elapsedRealtime()
+        if (settings.recipe.look != Look.AI || now < toneDue) return
+        val picture = image.upright()
+        toneDue = Long.MAX_VALUE // until this one is done
+        scope.launch {
+            try {
+                val mood = moodOf(picture)
+                tone = withContext(Dispatchers.Default) {
+                    val frame = Developer.analysed(picture)
+                    Tone(mood, Grade.of(frame, mood, 1f).matrix(frame))
+                }
+            } finally {
+                toneDue = SystemClock.elapsedRealtime() + 2000
+            }
+        }
+    }
+
+    private suspend fun moodOf(picture: Bitmap): Mood = withContext(describing) {
+        try {
+            describer.mood(picture)
+        } catch (e: Exception) {
+            Log.w(TAG, "mood unknown", e); Mood.NEUTRAL
+        } catch (e: LinkageError) {
+            Log.w(TAG, "mood unknown", e); Mood.NEUTRAL
+        }
+    }
+
+    /** The recipe with everything AI grading needs to know about [photo]. */
+    suspend fun complete(photo: Photo, recipe: Recipe): Recipe {
+        if (recipe.look != Look.AI || recipe.mood != null) return recipe
+        return recipe.copy(mood = moodOf(withContext(Dispatchers.IO) { store.load(photo, 512) }))
     }
 
     /** Half way: zoom in, then let the user refine the aim in the closer view. */
@@ -424,14 +466,20 @@ class CameraEngine(
     }
 
     private suspend fun takeOne() {
-        val recipe = settings.recipe
+        val recipe = settings.recipe.copy(mood = null)
         val photo = Photo(capture(capture ?: return, store.newFile()))
         // Saving must survive the user stopping the series right now.
         withContext(NonCancellable + Dispatchers.IO) { store.setRecipe(photo, recipe) }
-        lastPhoto = photo
+        if (recipe.look != Look.AI) lastPhoto = photo
         scope.launch {
             try {
-                withContext(exports) { store.export(photo, recipe) }
+                val full = complete(photo, recipe)
+                if (full != recipe) {
+                    // Unless it was edited in the meantime.
+                    withContext(Dispatchers.IO) { if (store.recipe(photo) == recipe) store.setRecipe(photo, full) }
+                    lastPhoto = photo
+                }
+                withContext(exports) { store.export(photo, full) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -365,3 +365,37 @@ scene
 scene					
 scene					
 scene					
+mood	PORTRAIT	a portrait of a person			
+mood	PORTRAIT	a selfie			
+mood	PORTRAIT	a group of people posing			
+mood	PORTRAIT	a close-up of a face			
+mood	FOOD	a plate of food			
+mood	FOOD	a cup of coffee			
+mood	FOOD	a dessert			
+mood	FOOD	fruit and vegetables			
+mood	NATURE	a forest with green trees			
+mood	NATURE	a green meadow			
+mood	NATURE	a flower in a garden			
+mood	NATURE	a wild animal in nature			
+mood	SEA	a beach and the sea			
+mood	SEA	a lake			
+mood	SEA	a blue sky with clouds			
+mood	SEA	an underwater scene			
+mood	SUNSET	a sunset			
+mood	SUNSET	a sunrise with an orange sky			
+mood	SUNSET	golden hour light			
+mood	NIGHT	a city at night			
+mood	NIGHT	a night scene with lights			
+mood	NIGHT	a concert with stage lights			
+mood	NIGHT	fireworks			
+mood	CITY	a city street			
+mood	CITY	a building			
+mood	CITY	architecture			
+mood	CITY	a car on the road			
+mood	SNOW	a snowy landscape			
+mood	SNOW	a snowy mountain			
+mood	NEUTRAL	an object on a table			
+mood	NEUTRAL	a room			
+mood	NEUTRAL	a pet at home			
+mood	NEUTRAL	a document with text			
+mood	NEUTRAL	a product on a white background			

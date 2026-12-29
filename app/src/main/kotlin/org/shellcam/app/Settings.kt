@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.shellcam.core.Look
+import org.shellcam.core.Mood
 
 enum class PhotoFrame(val label: Int) {
     NONE(R.string.frame_none), WHITE(R.string.frame_white), INSTANT(R.string.frame_instant), DARK(R.string.frame_dark)
@@ -16,8 +17,10 @@ data class Recipe(
     val strength: Float = 0.8f,
     val frame: PhotoFrame = PhotoFrame.NONE,
     val stamp: Boolean = false,
+    /** What AI grading recognised in this photo; null until it has looked. */
+    val mood: Mood? = null,
 ) {
-    fun encode() = listOf(look.id, strength, frame.name, stamp).joinToString(";")
+    fun encode() = listOf(look.id, strength, frame.name, stamp, mood?.name.orEmpty()).joinToString(";")
 
     companion object {
         fun decode(text: String?): Recipe {
@@ -27,6 +30,7 @@ data class Recipe(
                 p.getOrNull(1)?.toFloatOrNull()?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.8f,
                 PhotoFrame.entries.firstOrNull { it.name == p.getOrNull(2) } ?: PhotoFrame.NONE,
                 p.getOrNull(3) == "true",
+                Mood.byId(p.getOrNull(4)),
             )
         }
     }
@@ -36,7 +40,7 @@ data class Recipe(
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    private var recipeState by mutableStateOf(Recipe.decode(prefs.getString("recipe", null)))
+    private var recipeState by mutableStateOf(prefs.getString("recipe", null)?.let(Recipe::decode) ?: Recipe(Look.AI))
     private var autoShootState by mutableStateOf(prefs.getBoolean("autoShoot", false))
     private var tapState by mutableStateOf(prefs.getBoolean("tapSubject", true))
     private var describeState by mutableStateOf(prefs.getBoolean("describe", true))

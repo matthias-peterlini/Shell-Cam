@@ -25,6 +25,7 @@ Open source, free, fully offline.
 - 👆 **Touch your subject** and the coach composes around it, whatever it is (long press only focuses)
 - 🧠 **Optional extra model** ([U²-Net](https://huggingface.co/wasi-master/u2netp-tflite)) for any kind of subject: download it with the browser from
   Settings, then install the file. The app checks it before using it
+- 🎨 **AI grading** – recognises the kind of picture (portrait, food, sunset, night…) and grades light, contrast and colour to suit it
 - 🎞️ **10 looks** with adjustable strength, live in the viewfinder
 - 🖼️ **Frames and date stamp**; the original is always kept untouched
 - ⏱️ **Series** of 2 to 20 photos, 1–10 seconds apart
@@ -45,4 +46,4 @@ JDK 17+ and Android SDK 36.
 ```
 
 [Apache 2.0](LICENSE) © 2026 Matthias Peterlini. Bundled models by Google MediaPipe (Apache 2.0) and Microsoft TinyCLIP (MIT). Coffee photo by Rachel
-Michetti (CC0). Inspired by the idea of [Pearl Camera](https://pearl.camera/) for iPhone; independent and not affiliated.
+Michetti (CC0), rocket photo by SpaceX (CC0). Inspired by the idea of [Pearl Camera](https://pearl.camera/) for iPhone; independent and not affiliated.

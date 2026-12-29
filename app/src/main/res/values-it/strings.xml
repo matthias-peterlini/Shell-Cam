@@ -82,4 +82,14 @@
     <string name="describe">Descrivi cosa c\'è nella scena</string>
     <string name="reason_detail">Primo piano: riempi l\'inquadratura</string>
     <string name="reason_space">Soggetto piccolo, respiro intorno</string>
+    <string name="look_ai">AI grading</string>
+    <string name="mood_neutral">Equilibrato</string>
+    <string name="mood_portrait">Ritratto</string>
+    <string name="mood_food">Cibo</string>
+    <string name="mood_nature">Natura</string>
+    <string name="mood_sea">Mare e cielo</string>
+    <string name="mood_sunset">Tramonto</string>
+    <string name="mood_night">Notte</string>
+    <string name="mood_city">Città</string>
+    <string name="mood_snow">Neve</string>
 </resources>

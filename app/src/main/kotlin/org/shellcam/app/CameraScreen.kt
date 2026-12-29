@@ -3,6 +3,7 @@ package org.shellcam.app
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -60,6 +61,7 @@ import kotlinx.coroutines.launch
 import org.shellcam.core.Box as Region
 import org.shellcam.core.Direction
 import org.shellcam.core.Look
+import org.shellcam.core.Mood
 import org.shellcam.core.Reason
 import java.util.Locale
 import kotlin.math.abs
@@ -70,17 +72,34 @@ import kotlin.math.roundToInt
 fun CameraScreen(engine: CameraEngine, settings: Settings, models: ModelStore, onFlip: () -> Unit, onGallery: () -> Unit) {
     var showSettings by remember { mutableStateOf(false) }
     val recipe = settings.recipe
-    LaunchedEffect(recipe) {
-        val filter = Developer.filter(recipe)
-        if (filter == null) engine.view.setLayerType(View.LAYER_TYPE_NONE, null)
-        else engine.view.setLayerType(View.LAYER_TYPE_HARDWARE, Paint().apply { colorFilter = filter })
+    // AI grading follows the scene: glide from one grade to the next instead of jumping.
+    val shown = remember { arrayOf(Look.NATURAL.matrix(1f)) }
+    LaunchedEffect(recipe, engine.tone) {
+        fun show(m: FloatArray) {
+            shown[0] = m
+            engine.view.setLayerType(View.LAYER_TYPE_HARDWARE, Paint().apply { colorFilter = ColorMatrixColorFilter(m) })
+        }
+        val plain = Look.NATURAL.matrix(1f)
+        when (recipe.look) {
+            Look.NATURAL -> { shown[0] = plain; engine.view.setLayerType(View.LAYER_TYPE_NONE, null) }
+            Look.AI -> {
+                val from = shown[0]
+                val full = engine.tone?.matrix ?: plain
+                val to = FloatArray(20) { plain[it] + (full[it] - plain[it]) * recipe.strength }
+                for (step in 1..12) {
+                    show(FloatArray(20) { from[it] + (to[it] - from[it]) * step / 12 })
+                    delay(33)
+                }
+            }
+            else -> show(recipe.look.matrix(recipe.strength))
+        }
     }
     LaunchedEffect(engine.error) { if (engine.error == R.string.save_failed) { delay(4000); engine.error = null } }
 
     CameraLayout(
         coach = engine.coach, description = engine.description, ideas = engine.shots.size, error = engine.error, series = engine.seriesProgress,
         flash = engine.flash.takeIf { engine.hasFlash }, zoom = engine.zoom, zoomRange = engine.minZoom..engine.maxZoom,
-        settings = settings,
+        settings = settings, mood = engine.tone?.mood,
         viewfinder = {
             AndroidView({ (engine.view.parent as? android.view.ViewGroup)?.removeView(engine.view); engine.view }, Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize()
@@ -99,7 +118,7 @@ fun CameraScreen(engine: CameraEngine, settings: Settings, models: ModelStore, o
 @Composable
 fun CameraLayout(
     coach: Coach, description: String?, ideas: Int, error: Int?, series: Int?, flash: Boolean?, zoom: Float, zoomRange: ClosedFloatingPointRange<Float>,
-    settings: Settings, viewfinder: @Composable BoxScope.() -> Unit, thumbnail: @Composable () -> Unit,
+    settings: Settings, mood: Mood? = null, viewfinder: @Composable BoxScope.() -> Unit, thumbnail: @Composable () -> Unit,
     onCoach: () -> Unit, onCancel: () -> Unit, onNext: () -> Unit, onShoot: () -> Unit, onFlip: () -> Unit, onFlash: () -> Unit,
     onZoom: (Float) -> Unit, onGallery: () -> Unit, onSettings: () -> Unit,
 ) {
@@ -134,7 +153,7 @@ fun CameraLayout(
                     if (ideas > 1) TextButton(onClick = onNext) { Text(stringResource(R.string.another)) }
                 }
                 coach == Coach.Locked && ideas > 1 && !showLooks -> TextButton(onClick = onNext) { Text(stringResource(R.string.another)) }
-                showLooks -> LookPicker(settings.recipe) { settings.recipe = it }
+                showLooks -> LookPicker(settings.recipe, mood) { settings.recipe = it }
             } }
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 val gallery = stringResource(R.string.gallery)
@@ -326,11 +345,15 @@ private fun ZoomStops(zoom: Float, range: ClosedFloatingPointRange<Float>, onZoo
 
 private fun ratio(z: Float) = if (abs(z - z.roundToInt()) < 0.05f) z.roundToInt().toString() else String.format(Locale.getDefault(), "%.1f", z)
 
+/** @param mood what AI grading sees right now. */
 @Composable
-fun LookPicker(recipe: Recipe, onChange: (Recipe) -> Unit) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
+fun LookPicker(recipe: Recipe, mood: Mood? = recipe.mood, onChange: (Recipe) -> Unit) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(Look.entries) { look ->
-            FilterChip(look == recipe.look, { onChange(recipe.copy(look = look)) }, { Text(stringResource(look.label)) })
+            FilterChip(look == recipe.look, { onChange(recipe.copy(look = look)) }, {
+                val name = stringResource(look.label)
+                Text(if (look == Look.AI && look == recipe.look && mood != null) name + " · " + stringResource(mood.label) else name)
+            })
         }
     }
     if (recipe.look != Look.NATURAL) {

@@ -82,4 +82,14 @@
     <string name="describe">Say what is in the picture</string>
     <string name="reason_detail">Close-up: fill the frame</string>
     <string name="reason_space">Small subject, room to breathe</string>
+    <string name="look_ai">AI grading</string>
+    <string name="mood_neutral">Balanced</string>
+    <string name="mood_portrait">Portrait</string>
+    <string name="mood_food">Food</string>
+    <string name="mood_nature">Nature</string>
+    <string name="mood_sea">Sea and sky</string>
+    <string name="mood_sunset">Sunset</string>
+    <string name="mood_night">Night</string>
+    <string name="mood_city">City</string>
+    <string name="mood_snow">Snow</string>
 </resources>

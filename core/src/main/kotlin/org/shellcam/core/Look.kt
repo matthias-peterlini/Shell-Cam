@@ -6,6 +6,8 @@ package org.shellcam.core
  * saved file, so what you see is what you get.
  */
 enum class Look(val id: String, private val full: FloatArray, val grain: Float, val vignette: Float) {
+    /** Graded for each single photo, see [Grade]: it has no fixed matrix. */
+    AI("ai", IDENTITY, 0f, 0.12f),
     NATURAL("natural", IDENTITY, 0f, 0f),
     NACRE("nacre", chain(saturation(0.9f), contrast(0.94f), gain(1.05f, 1.02f, 1.0f), lift(9f, 7f, 8f)), 0.05f, 0f),
     AMBER("amber", chain(saturation(1.1f), contrast(1.06f), gain(1.08f, 1.0f, 0.86f), lift(4f, 2f, 0f)), 0.12f, 0.2f),

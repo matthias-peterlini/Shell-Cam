@@ -12,6 +12,7 @@ class Describer(words: List<String>, packed: ByteArray, italian: Boolean) {
 
     private val subjects = ArrayList<Word>()
     private val scenes = ArrayList<Word>()
+    private val moods = ArrayList<Word>()
     private val generic: Map<String, String> =
         if (italian) mapOf("person" to "Persona", "animal" to "Animale", "plant" to "Pianta", "food" to "Cibo", "vehicle" to "Veicolo")
         else mapOf("person" to "Person", "animal" to "Animal", "plant" to "Plant", "food" to "Food", "vehicle" to "Vehicle")
@@ -25,7 +26,7 @@ class Describer(words: List<String>, packed: ByteArray, italian: Boolean) {
             require(f.size == 6) { "bad vocabulary line: $line" }
             val vector = unit(FloatArray(n) { packed[row * n + it].toFloat() })
             val (name, place) = if (italian) f[4] to f[5] else f[2] to f[3]
-            (if (f[0] == "subject") subjects else scenes) += Word(f[1], name, place, vector)
+            (when (f[0]) { "subject" -> subjects; "scene" -> scenes; else -> moods }) += Word(f[1], name, place, vector)
         }
     }
 
@@ -41,6 +42,13 @@ class Describer(words: List<String>, packed: ByteArray, italian: Boolean) {
         // "Mountain in the mountains", "Table at the table": the subject says it all.
         if (where == null || scenery || where.name.take(4).equals(text.take(4), ignoreCase = true)) return text
         return "$text ${where.place}"
+    }
+
+    /** The kind of picture, for [Grade]; neutral unless it is clear. */
+    fun mood(scene: FloatArray): Mood {
+        val p = probabilities(moods, scene)
+        val best = moods.indices.groupBy { moods[it].group }.mapValues { (_, i) -> i.sumOf { p[it].toDouble() } }.maxByOrNull { it.value }
+        return if (best == null || best.value < SURE_MOOD) Mood.NEUTRAL else Mood.byId(best.key) ?: Mood.NEUTRAL
     }
 
     private fun name(v: FloatArray, kind: SubjectKind?, faces: Int): Pair<String, Boolean>? {
@@ -92,5 +100,6 @@ class Describer(words: List<String>, packed: ByteArray, italian: Boolean) {
         const val SURE = 0.4
         const val SURE_FAMILY = 0.7
         const val SURE_PLACE = 0.5f
+        const val SURE_MOOD = 0.5
     }
 }

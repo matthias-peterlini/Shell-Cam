@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import org.shellcam.core.Look
+import org.shellcam.core.Mood
 
 val Ink = Color(0xFF0E0F12)
 val Panel = Color(0xFF1B1D22)
@@ -39,6 +40,7 @@ fun Pearl(modifier: Modifier = Modifier) = Canvas(modifier) {
 
 val Look.label: Int
     get() = when (this) {
+        Look.AI -> R.string.look_ai
         Look.NATURAL -> R.string.look_natural
         Look.NACRE -> R.string.look_nacre
         Look.AMBER -> R.string.look_amber
@@ -50,4 +52,17 @@ val Look.label: Int
         Look.DUSK -> R.string.look_dusk
         Look.PEBBLE -> R.string.look_pebble
         Look.ABYSS -> R.string.look_abyss
+    }
+
+val Mood.label: Int
+    get() = when (this) {
+        Mood.NEUTRAL -> R.string.mood_neutral
+        Mood.PORTRAIT -> R.string.mood_portrait
+        Mood.FOOD -> R.string.mood_food
+        Mood.NATURE -> R.string.mood_nature
+        Mood.SEA -> R.string.mood_sea
+        Mood.SUNSET -> R.string.mood_sunset
+        Mood.NIGHT -> R.string.mood_night
+        Mood.CITY -> R.string.mood_city
+        Mood.SNOW -> R.string.mood_snow
     }

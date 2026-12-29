@@ -60,7 +60,7 @@ fun GalleryScreen(store: PhotoStore, onOpen: (Photo) -> Unit, onClose: () -> Uni
 }
 
 @Composable
-fun EditScreen(photo: Photo, store: PhotoStore, onClose: () -> Unit) {
+fun EditScreen(photo: Photo, store: PhotoStore, complete: suspend (Photo, Recipe) -> Recipe, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var recipe by remember(photo) { mutableStateOf(store.recipe(photo)) }
@@ -72,6 +72,12 @@ fun EditScreen(photo: Photo, store: PhotoStore, onClose: () -> Unit) {
     val image by produceState<ImageBitmap?>(null, source, recipe) {
         val s = source ?: return@produceState
         value = withContext(Dispatchers.Default) { Developer.develop(s, recipe, photo.takenAt).asImageBitmap() }
+    }
+
+    // AI grading picked now, or on a photo it has never seen.
+    LaunchedEffect(photo, recipe.look) {
+        val full = runCatching { complete(photo, recipe) }.getOrNull() ?: return@LaunchedEffect
+        if (full.mood != recipe.mood) { recipe = recipe.copy(mood = full.mood); store.setRecipe(photo, recipe) }
     }
 
     fun work(block: suspend () -> Unit) {
@@ -132,6 +138,6 @@ fun EditLayout(
         if (image != null) Image(image, stringResource(R.string.photo), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         else CircularProgressIndicator()
     }
-    LookPicker(recipe, onChange)
+    LookPicker(recipe, onChange = onChange)
     Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { FrameOptions(recipe, onChange) }
 }

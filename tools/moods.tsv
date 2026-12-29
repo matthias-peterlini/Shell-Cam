@@ -1,0 +1,35 @@
+# mood	prompt      (what AI grading adapts to; the ids are those of the Mood enum)
+PORTRAIT	a portrait of a person
+PORTRAIT	a selfie
+PORTRAIT	a group of people posing
+PORTRAIT	a close-up of a face
+FOOD	a plate of food
+FOOD	a cup of coffee
+FOOD	a dessert
+FOOD	fruit and vegetables
+NATURE	a forest with green trees
+NATURE	a green meadow
+NATURE	a flower in a garden
+NATURE	a wild animal in nature
+SEA	a beach and the sea
+SEA	a lake
+SEA	a blue sky with clouds
+SEA	an underwater scene
+SUNSET	a sunset
+SUNSET	a sunrise with an orange sky
+SUNSET	golden hour light
+NIGHT	a city at night
+NIGHT	a night scene with lights
+NIGHT	a concert with stage lights
+NIGHT	fireworks
+CITY	a city street
+CITY	a building
+CITY	architecture
+CITY	a car on the road
+SNOW	a snowy landscape
+SNOW	a snowy mountain
+NEUTRAL	an object on a table
+NEUTRAL	a room
+NEUTRAL	a pet at home
+NEUTRAL	a document with text
+NEUTRAL	a product on a white background

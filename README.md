@@ -24,6 +24,14 @@ Libera, gratuita, completamente offline.
 | :---: | :---: | :---: | :---: |
 | <img src="docs/mira.jpg" width="200" alt="Il coach mostra il riquadro da raggiungere e dice: Spostati a destra"> | <img src="docs/aggancio.jpg" width="200" alt="Inquadratura raggiunta e zoom applicato"> | <img src="docs/stili.jpg" width="200" alt="Stile bianco e nero visibile dal vivo"> | <img src="docs/modifica.jpg" width="200" alt="Foto con cornice istantanea e data"> |
 
+<div align="center">
+
+**AI grading: prima e dopo**
+
+<img src="docs/grading.jpg" width="720" alt="Due foto prima e dopo AI grading">
+
+</div>
+
 ## Come si usa
 
 1. **Tocca la perla.** Shell Cam guarda la scena e sceglie l'inquadratura migliore.
@@ -40,6 +48,8 @@ Non ti convince? *Un'altra idea* propone un'inquadratura diversa. Tieni premuto 
 - 💬 **Dice cosa vede** – "Tazza di caffè al bar", "Capra nel bosco". Se non è sicura, tace
 - 👆 **Tocca il soggetto** – un fiore, una statua, un cucchiaino: scegli tu attorno a cosa comporre
 - 🧠 **Modello aggiuntivo** – facoltativo, per riconoscere meglio qualsiasi soggetto
+- 🎨 **AI grading** – il color grading lo fa l'app: riconosce che foto è (ritratto, cibo, tramonto, notte…) e ne regola luce,
+  contrasto e colori, senza rovinare la pelle
 - 🎞️ **10 stili** – intensità regolabile, visibili dal vivo prima di scattare
 - 🖼️ **Cornici e data** – bianca, scura, istantanea
 - ♻️ **Originale intatto** – cambi stile e cornice quando vuoi
@@ -97,6 +107,8 @@ flowchart LR
 - **Descrizione** – TinyCLIP confronta l'immagine con circa 290 soggetti e 60 luoghi scelti da noi. Per aggiungere parole
   basta modificare [`tools/subjects.tsv`](tools/subjects.tsv) o [`tools/scenes.tsv`](tools/scenes.tsv) e rilanciare
   [`tools/build_describer.py`](tools/build_describer.py).
+- **AI grading** – lo stesso modello sceglie fra 9 tipi di foto ([`tools/moods.tsv`](tools/moods.tsv)); esposizione, contrasto e
+  dominante sono misurati sulla singola foto. Ne nasce una tabella colore 3D su misura, che il mirino anticipa dal vivo.
 - **Mira** – ogni fotogramma è confrontato con quello analizzato all'inizio, così il riquadro non va alla deriva.
 
 ## Compilare
@@ -129,7 +141,7 @@ Idee e pull request sono benvenute.
 
 [Apache 2.0](LICENSE) © 2026 Matthias Peterlini. I modelli in `app/src/main/assets` sono di Google MediaPipe (Apache 2.0).
 Le descrizioni usano [TinyCLIP](https://huggingface.co/wkcn/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M) di Microsoft (MIT).
-U²-Net, scaricabile a parte, è di Xuebin Qin e altri (Apache 2.0). La foto del caffè nelle schermate è di Rachel Michetti (CC0).
+U²-Net, scaricabile a parte, è di Xuebin Qin e altri (Apache 2.0). La foto del caffè nelle schermate è di Rachel Michetti (CC0), razzo di SpaceX (CC0).
 
 Ispirata all'idea di [Pearl Camera](https://pearl.camera/) per iPhone. Progetto indipendente, non affiliato, senza codice né
 grafica in comune.

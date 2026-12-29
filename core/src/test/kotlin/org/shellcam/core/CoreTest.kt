@@ -320,3 +320,61 @@ class DescriberTest {
         assertFails { Describer(words, ByteArray(80), true) }
     }
 }
+
+class GradeTest {
+    private fun rgb(r: Int, g: Int, b: Int) = 255 shl 24 or (r shl 16) or (g shl 8) or b
+    private fun Int.ch(k: Int) = this shr (16 - 8 * k) and 255
+    private val random = kotlin.random.Random(7)
+    private val photo = RgbFrame(64, 64, IntArray(4096) {
+        val v = 40 + it / 4096f * 150
+        rgb((v + random.nextInt(30)).toInt(), (v + random.nextInt(20)).toInt(), (v + random.nextInt(35)).toInt())
+    })
+    private fun Grade.of(p: Int) = intArrayOf(p).also { apply(it) }[0]
+
+    @Test fun zeroStrengthChangesNothing() {
+        val g = Grade.of(photo, Mood.FOOD, 0f)
+        repeat(500) { val p = random.nextInt() or (255 shl 24); assertEquals(p, g.of(p)) }
+    }
+
+    @Test fun greysStayCalmAndNeverInvert() = Mood.entries.forEach { mood ->
+        val g = Grade.of(photo, mood, 1f)
+        var last = -1f
+        for (v in 0..255) {
+            val p = g.of(rgb(v, v, v))
+            val c = List(3) { p.ch(it) }
+            assertTrue(c.max() - c.min() <= 45, "$mood $v $c")
+            val y = 0.2126f * c[0] + 0.7152f * c[1] + 0.0722f * c[2]
+            assertTrue(y >= last - 1f, "$mood $v")
+            last = y
+        }
+        assertTrue(last > 235f)
+    }
+
+    @Test fun darkPhotosAreLiftedButNightStaysNight() {
+        val dark = RgbFrame(64, 64, IntArray(4096) { val v = 10 + it % 60; rgb(v, v, v) })
+        val day = Grade.of(dark, Mood.NEUTRAL, 1f).of(rgb(40, 40, 40)).ch(1)
+        val night = Grade.of(dark, Mood.NIGHT, 1f).of(rgb(40, 40, 40)).ch(1)
+        assertTrue(day > 50, "$day"); assertTrue(night < day, "$night $day")
+    }
+
+    @Test fun castIsReducedExceptAtSunset() {
+        val orange = RgbFrame(64, 64, IntArray(4096) { val v = 60 + it % 120; rgb(v + 24, v + 4, v - 6) })
+        fun cast(m: Mood) = Grade.of(orange, m, 1f).of(rgb(144, 124, 114)).let { it.ch(0) - it.ch(2) }
+        assertTrue(cast(Mood.NEUTRAL) < cast(Mood.SUNSET) - 10)
+    }
+
+    @Test fun skinKeepsItsHue() = Mood.entries.filter { it != Mood.SUNSET }.forEach { mood ->
+        val p = Grade.of(photo, mood, 1f).of(rgb(205, 155, 130))
+        val hue = 60f * (p.ch(1) - p.ch(2)) / (p.ch(0) - p.ch(2))
+        assertTrue(p.ch(0) > p.ch(1) && p.ch(1) > p.ch(2) && hue in 12f..36f, "$mood $hue")
+    }
+
+    @Test fun livePreviewIsClose() = Mood.entries.forEach { mood ->
+        val g = Grade.of(photo, mood, 0.8f)
+        val m = g.matrix(photo)
+        var error = 0f
+        for (p in photo.pixels) for (k in 0..2)
+            error += kotlin.math.abs(m[k * 5] * p.ch(0) + m[k * 5 + 1] * p.ch(1) + m[k * 5 + 2] * p.ch(2) + m[k * 5 + 4] - g.of(p).ch(k))
+        assertTrue(error / photo.pixels.size / 3 < 6f, "$mood ${error / photo.pixels.size / 3}")
+    }
+}
