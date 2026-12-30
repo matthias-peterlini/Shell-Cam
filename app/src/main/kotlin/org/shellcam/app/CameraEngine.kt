@@ -38,6 +38,9 @@ sealed interface Coach {
     data class Problem(val message: Int) : Coach
 }
 
+/** Where this box ends up when the picture grows [k] times around its centre. */
+private fun Box.zoomed(k: Float) = Box(0.5f + (left - 0.5f) * k, 0.5f + (top - 0.5f) * k, 0.5f + (right - 0.5f) * k, 0.5f + (bottom - 0.5f) * k)
+
 /** Owns the camera and the coaching loop. Call from the main thread. */
 class CameraEngine(
     private val context: Context,
@@ -88,6 +91,11 @@ class CameraEngine(
     /** Zoom chosen by the user: scans happen there, and the coach goes back to it. */
     private var baseZoom = 1f
     private var coachZoomed = false
+    private var gliding: Job? = null
+    /** Where a gradual zoom is heading, while it runs. */
+    private var zoomGoal: Float? = null
+    /** A photo just taken, waiting to be shown. */
+    var taken by mutableStateOf<Photo?>(null); private set
     private var shooting: Job? = null
     private var binding: Job? = null
 
@@ -166,6 +174,7 @@ class CameraEngine(
 
     fun flip(owner: LifecycleOwner) {
         coachZoomed = false
+        stopGlide()
         stopCoach()
         stopSeries()
         front = !front
@@ -178,14 +187,47 @@ class CameraEngine(
     }
 
     /** User-driven zoom: the scanned scene no longer matches, so coaching stops. */
-    fun zoomTo(ratio: Float) {
+    fun zoomTo(ratio: Float, smooth: Boolean = false) {
         coachZoomed = false
         stopCoach()
-        applyZoom(ratio)
+        if (smooth) glideZoom(ratio) else { stopGlide(); applyZoom(ratio) }
     }
 
     private fun applyZoom(ratio: Float) {
         camera?.cameraControl?.setZoomRatio(ratio.coerceIn(minZoom, maxZoom))
+    }
+
+    /** The zoom to reason about: the destination, while on the way. */
+    private val zoomNow get() = zoomGoal ?: zoom
+
+    private fun stopGlide() {
+        gliding?.cancel()
+        zoomGoal = null
+    }
+
+    /**
+     * Zooms gradually. [onStep] receives how much the picture has grown so far.
+     * Returns how long the movement takes, in milliseconds.
+     */
+    private fun glideZoom(ratio: Float, onStep: (Float) -> Unit = {}): Long {
+        stopGlide()
+        val from = zoom
+        val to = ratio.coerceIn(minZoom, maxZoom)
+        val duration = Glide.duration(from, to)
+        if (duration == 0L) { applyZoom(to); return 0 }
+        zoomGoal = to
+        gliding = scope.launch {
+            val start = SystemClock.elapsedRealtime()
+            do {
+                delay(FRAME)
+                val t = (SystemClock.elapsedRealtime() - start) / duration.toFloat()
+                val now = Glide.at(from, to, t)
+                applyZoom(now)
+                onStep(now / from)
+            } while (t < 1)
+            zoomGoal = null
+        }
+        return duration
     }
 
     fun focus(x: Float, y: Float) {
@@ -210,7 +252,7 @@ class CameraEngine(
         // unless the user is pointing at something in the picture as it is now.
         val settle = if (at == null) backToBase() else 0L
         coachZoomed = false
-        baseZoom = if (settle > 0) baseZoom else zoom
+        baseZoom = if (settle > 0) baseZoom else zoomNow
         shots = emptyList()
         description = null
         coach = Coach.Scanning(at)
@@ -226,8 +268,7 @@ class CameraEngine(
     private fun backToBase(): Long {
         if (!coachZoomed) return 0
         coachZoomed = false
-        applyZoom(baseZoom)
-        return SETTLE
+        return glideZoom(baseZoom) + SETTLE
     }
 
     fun nextIdea() {
@@ -289,7 +330,7 @@ class CameraEngine(
                 val bitmap = image.upright()
                 val luma = bitmap.luma()
                 // Beyond 10x phones mostly enlarge pixels.
-                val headroom = (min(maxZoom, 10f) / zoom).coerceIn(1f, 6f)
+                val headroom = (min(maxZoom, 10f) / zoomNow).coerceIn(1f, 6f)
                 val found = reader.read(bitmap, headroom, r.tap)
                 scope.launch {
                     if (r.id != roundId) return@launch
@@ -361,10 +402,15 @@ class CameraEngine(
     private fun approach(step: Approach, near: LumaFrame, shot: Shot) {
         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         coachZoomed = true
-        applyZoom(zoom * step.factor)
-        coach = Coach.Aiming(display(step.box), Direction.HOLD, 0f, shot.reason)
-        round = Round(++roundId, AimSession(near, shot.copy(box = step.box)),
-            notBefore = SystemClock.elapsedRealtime() + SETTLE, closer = true)
+        // The frame on screen grows with the picture, from where the far one was to the closer one.
+        val start = display(step.box).zoomed(1 / step.factor)
+        coach = Coach.Aiming(start, Direction.HOLD, 0f, shot.reason)
+        val id = ++roundId
+        val duration = glideZoom(zoomNow * step.factor) { grown ->
+            if (id == roundId) coach = Coach.Aiming(start.zoomed(min(grown, step.factor)), Direction.HOLD, 0f, shot.reason)
+        }
+        round = Round(id, AimSession(near, shot.copy(box = step.box)),
+            notBefore = SystemClock.elapsedRealtime() + duration + SETTLE, closer = true)
     }
 
     /** Focus and exposure on the subject itself, wherever it sits in the final picture. */
@@ -394,9 +440,9 @@ class CameraEngine(
                 coach = Coach.Locked
                 view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 coachZoomed = true
-                applyZoom(zoom * state.zoom)
+                val duration = glideZoom(zoomNow * state.zoom)
                 scope.launch {
-                    delay(300) // the lens must get there before it can focus
+                    delay(duration + 250) // the lens must get there before it can focus
                     if (id != roundId) return@launch
                     focusOn(session.shot)
                     if (!settings.autoShoot) return@launch
@@ -437,15 +483,18 @@ class CameraEngine(
     fun shoot() {
         if (shooting?.isActive == true) { stopSeries(); return }
         if (capture == null) return
-        roundId++
+        val mine = ++roundId
         round = null
         shooting = scope.launch {
             val count = settings.seriesCount
+            var single: Photo? = null
+            var back = 0L
             try {
                 for (i in 1..count) {
                     if (count > 1) seriesProgress = i
                     val started = SystemClock.elapsedRealtime()
-                    takeOne()
+                    val photo = takeOne()
+                    if (count == 1) single = photo
                     if (i < count) delay(settings.seriesInterval * 1000L - (SystemClock.elapsedRealtime() - started))
                 }
             } catch (e: CancellationException) {
@@ -455,19 +504,30 @@ class CameraEngine(
                 error = R.string.save_failed
             } finally {
                 seriesProgress = null
-                if (coach is Coach.Aiming || coach is Coach.Scanning) stopCoach()
+                // Back out of the close-up, unless the user has started something else meanwhile.
+                if (roundId == mine) {
+                    back = backToBase()
+                    stopCoach()
+                }
             }
+            val after = roundId
+            // Let the movement be seen, then show the picture.
+            if (back > 0) delay(back - SETTLE + LINGER)
+            if (roundId == after && after == mine + 1) taken = single
         }
     }
+
+    /** The photo in [taken] has been shown. */
+    fun shown() { taken = null }
 
     private fun stopSeries() {
         // A single photo must be allowed to finish.
         if (seriesProgress != null) shooting?.cancel()
     }
 
-    private suspend fun takeOne() {
+    private suspend fun takeOne(): Photo? {
         val recipe = settings.recipe.copy(mood = null)
-        val photo = Photo(capture(capture ?: return, store.newFile()))
+        val photo = Photo(capture(capture ?: return null, store.newFile()))
         // Saving must survive the user stopping the series right now.
         withContext(NonCancellable + Dispatchers.IO) { store.setRecipe(photo, recipe) }
         if (recipe.look != Look.AI) lastPhoto = photo
@@ -487,6 +547,7 @@ class CameraEngine(
                 error = R.string.save_failed
             }
         }
+        return photo
     }
 
     private suspend fun capture(use: ImageCapture, file: File): File = suspendCancellableCoroutine { cont ->
@@ -503,6 +564,7 @@ class CameraEngine(
     fun refreshLastPhoto() { lastPhoto = store.list().firstOrNull() }
 
     fun release() {
+        stopGlide()
         roundId++
         round = null
         analysisThread.execute { reader.close() }
@@ -515,6 +577,10 @@ class CameraEngine(
         const val TAG = "ShellCam"
         /** Time for a zoom change to show up in the frames. */
         const val SETTLE = 600L
+        /** One step of a gradual zoom. */
+        const val FRAME = 16L
+        /** A breath on the wide view before the photo appears. */
+        const val LINGER = 150L
         const val TRACK_WIDTH = 96
         const val TRACK_HEIGHT = 128
     }

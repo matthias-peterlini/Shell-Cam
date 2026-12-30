@@ -378,3 +378,21 @@ class GradeTest {
         assertTrue(error / photo.pixels.size / 3 < 6f, "$mood ${error / photo.pixels.size / 3}")
     }
 }
+
+class GlideTest {
+    @Test fun movesEvenlyFromOneZoomToTheOther() {
+        assertEquals(1f, Glide.at(1f, 4f, 0f), 0.001f)
+        assertEquals(2f, Glide.at(1f, 4f, 0.5f), 0.001f) // half way to the eye, not to the number
+        assertEquals(4f, Glide.at(1f, 4f, 1.7f), 0.001f)
+        assertEquals(1f, Glide.at(4f, 1f, 1f), 0.001f)
+        var last = 1f
+        for (i in 1..20) Glide.at(1f, 6f, i / 20f).also { assertTrue(it >= last); last = it }
+    }
+
+    @Test fun biggerJumpsTakeLongerButNeverTooLong() {
+        assertEquals(0L, Glide.duration(2f, 2f))
+        assertTrue(Glide.duration(1f, 2f) in 400..700)
+        assertEquals(Glide.duration(1f, 3f), Glide.duration(3f, 1f))
+        assertEquals(900L, Glide.duration(1f, 10f))
+    }
+}

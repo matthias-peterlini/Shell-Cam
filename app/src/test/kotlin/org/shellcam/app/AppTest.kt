@@ -211,4 +211,36 @@ class AppTest {
         val plain = Developer.develop(scene(300, 400), Recipe(frame = PhotoFrame.WHITE), 0)
         assertNotEquals(plain.getPixel(100, 100), small.getPixel(100, 100))
     }
+
+    @Test fun gradingBarPaintsThePhoto() {
+        val before = scene()
+        val after = Developer.develop(scene(), Recipe(Look.AI, 1f, mood = org.shellcam.core.Mood.SUNSET), 0)
+        val recipe = Recipe(Look.AI, 1f, mood = org.shellcam.core.Mood.SUNSET)
+        compose.setContent {
+            ShellTheme {
+                EditLayout(after.asImageBitmap(), recipe, true, {}, {}, {}, {}, {}, Grading(before.asImageBitmap(), 0.55f, true))
+            }
+        }
+        screenshot("grading_bar")
+        compose.onAllNodesWithText("AI grading · Tramonto").assertCountEquals(2) // on the picture and on the chip
+        compose.onNodeWithText("Salva copia").assertIsNotEnabled()
+    }
+
+    @Test fun freshPhotoIsGradedAndThenReady() {
+        val store = PhotoStore(context)
+        val photo = Photo(store.newFile())
+        photo.file.outputStream().use { scene(300, 400).compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        store.setRecipe(photo, Recipe(Look.AI))
+        compose.setContent {
+            ShellTheme { EditScreen(photo, store, { _, r -> r.copy(mood = org.shellcam.core.Mood.SEA) }, fresh = true) {} }
+        }
+        // The bar runs, finishes and hands over the buttons.
+        compose.waitUntil(10_000) {
+            compose.mainClock.advanceTimeBy(100)
+            compose.onAllNodes(hasText("Salva copia") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("AI grading…").assertDoesNotExist()
+        assertEquals(org.shellcam.core.Mood.SEA, store.recipe(photo).mood)
+        store.delete(photo)
+    }
 }

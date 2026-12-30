@@ -34,7 +34,8 @@ Open source, free, fully offline.
 
 1. **Tap the pearl.** Shell Cam looks at the scene and picks the best framing.
 2. **Bring the dot into the circle.** The frame sticks to the scene while you move the phone.
-3. **Shoot.** Once you are aligned, the phone vibrates and zooms by itself. It can take the photo too, if you like.
+3. **Shoot.** Once you are aligned, the phone vibrates and glides in by itself. It can take the photo too, if you like.
+4. **Enjoy.** It backs out, opens the photo and you watch the grade being painted on.
 
 Want to decide yourself? **Tap the subject** in the viewfinder: the coach composes around it, whatever it is.
 Not convinced? *Another idea* suggests a different framing. Press and hold to focus only.

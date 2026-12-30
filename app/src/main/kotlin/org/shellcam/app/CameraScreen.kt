@@ -108,7 +108,7 @@ fun CameraScreen(engine: CameraEngine, settings: Settings, models: ModelStore, o
         },
         thumbnail = { Thumbnail(engine.lastPhoto) },
         onCoach = { engine.scan() }, onCancel = engine::stopCoach, onNext = engine::nextIdea, onShoot = engine::shoot,
-        onFlip = onFlip, onFlash = engine::toggleFlash, onZoom = engine::zoomTo, onGallery = onGallery,
+        onFlip = onFlip, onFlash = engine::toggleFlash, onZoom = { engine.zoomTo(it, smooth = true) }, onGallery = onGallery,
         onSettings = { showSettings = true },
     )
     if (showSettings) SettingsSheet(settings, models) { showSettings = false }

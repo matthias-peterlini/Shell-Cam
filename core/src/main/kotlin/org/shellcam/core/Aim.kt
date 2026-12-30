@@ -1,7 +1,9 @@
 package org.shellcam.core
 
 import kotlin.math.abs
+import kotlin.math.ln
 import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.sqrt
 
 enum class Direction { LEFT, RIGHT, UP, DOWN, HOLD }
@@ -62,6 +64,21 @@ class AimSession(
             abs(dx) >= abs(dy) -> if (dx > 0) Direction.RIGHT else Direction.LEFT
             else -> if (dy > 0) Direction.DOWN else Direction.UP
         }
+    }
+}
+
+/** A zoom change made gradually, the way a hand would turn a lens ring. */
+object Glide {
+    /** How long it takes, in milliseconds: longer for bigger jumps. */
+    fun duration(from: Float, to: Float): Long {
+        val jump = abs(ln(to / from))
+        return if (jump < 0.01f) 0 else (300 + 320 * jump).toLong().coerceAtMost(900)
+    }
+
+    /** The zoom ratio after the share [t] of the way: soft start and stop, even steps to the eye. */
+    fun at(from: Float, to: Float, t: Float): Float {
+        val x = t.coerceIn(0f, 1f)
+        return from * (to / from).pow(x * x * (3 - 2 * x))
     }
 }
 

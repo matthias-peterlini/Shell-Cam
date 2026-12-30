@@ -13,6 +13,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -56,24 +62,33 @@ class MainActivity : ComponentActivity() {
 
         var inGallery by remember { mutableStateOf(false) }
         var open by remember { mutableStateOf<Photo?>(null) }
+        var fresh by remember { mutableStateOf<Photo?>(null) }
         LaunchedEffect(Unit) { engineUsed = true; engine.bind(this@MainActivity) }
         SideEffect { cameraVisible = open == null && !inGallery }
 
-        val photo = open
-        when {
-            photo != null -> {
-                fun close() { open = null; engine.refreshLastPhoto() }
-                BackHandler { close() }
-                EditScreen(photo, store, engine::complete, onClose = ::close)
+        // A photo just taken opens by itself, unless the user has gone elsewhere.
+        LaunchedEffect(engine.taken) {
+            val photo = engine.taken ?: return@LaunchedEffect
+            if (!inGallery && open == null) { fresh = photo; open = photo }
+            engine.shown()
+        }
+        fun close() { open = null; fresh = null; engine.refreshLastPhoto() }
+        BackHandler(enabled = open != null || inGallery) { if (open != null) close() else inGallery = false }
+
+        AnimatedContent(
+            targetState = open to inGallery,
+            modifier = Modifier.fillMaxSize().background(Ink),
+            transitionSpec = { (fadeIn(tween(280)) + scaleIn(tween(280), initialScale = 0.93f)) togetherWith fadeOut(tween(200)) },
+            label = "screen",
+        ) { (photo, gallery) ->
+            when {
+                photo != null -> EditScreen(photo, store, engine::complete, fresh = photo == fresh, onClose = ::close)
+                gallery -> GalleryScreen(store, onOpen = { open = it }, onClose = { inGallery = false })
+                else -> CameraScreen(engine, settings, models, onFlip = { engine.flip(this@MainActivity) }, onGallery = {
+                    engine.stopCoach()
+                    inGallery = true
+                })
             }
-            inGallery -> {
-                BackHandler { inGallery = false }
-                GalleryScreen(store, onOpen = { open = it }, onClose = { inGallery = false })
-            }
-            else -> CameraScreen(engine, settings, models, onFlip = { engine.flip(this) }, onGallery = {
-                engine.stopCoach()
-                inGallery = true
-            })
         }
     }
 

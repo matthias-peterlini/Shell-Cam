@@ -1,6 +1,23 @@
 package org.shellcam.app
 
 import android.content.Intent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
+import org.shellcam.core.Look
+import org.shellcam.core.Mood
+import kotlin.math.roundToInt
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.*
@@ -60,7 +77,7 @@ fun GalleryScreen(store: PhotoStore, onOpen: (Photo) -> Unit, onClose: () -> Uni
 }
 
 @Composable
-fun EditScreen(photo: Photo, store: PhotoStore, complete: suspend (Photo, Recipe) -> Recipe, onClose: () -> Unit) {
+fun EditScreen(photo: Photo, store: PhotoStore, complete: suspend (Photo, Recipe) -> Recipe, fresh: Boolean = false, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var recipe by remember(photo) { mutableStateOf(store.recipe(photo)) }
@@ -69,15 +86,45 @@ fun EditScreen(photo: Photo, store: PhotoStore, complete: suspend (Photo, Recipe
     val source by produceState<android.graphics.Bitmap?>(null, photo) {
         value = withContext(Dispatchers.IO) { runCatching { store.load(photo, 1280) }.getOrNull() }
     }
-    val image by produceState<ImageBitmap?>(null, source, recipe) {
+    val developed by produceState<Pair<Recipe, ImageBitmap>?>(null, source, recipe) {
         val s = source ?: return@produceState
-        value = withContext(Dispatchers.Default) { Developer.develop(s, recipe, photo.takenAt).asImageBitmap() }
+        val r = recipe
+        value = r to withContext(Dispatchers.Default) { Developer.develop(s, r, photo.takenAt).asImageBitmap() }
+    }
+    val image = developed?.second
+
+    // A photo just taken is graded in front of the user: first the bar looks, then it paints.
+    var grading by remember(photo) { mutableStateOf(fresh && recipe.look == Look.AI) }
+    var revealing by remember(photo) { mutableStateOf(false) }
+    val sweep = remember(photo) { Animatable(0f) }
+    val graded by rememberUpdatedState(developed?.first?.let { it.look == Look.AI && it.mood != null } == true)
+    val before by produceState<ImageBitmap?>(null, source, grading) {
+        val s = source
+        if (s == null || !grading) return@produceState
+        value = withContext(Dispatchers.Default) {
+            Developer.develop(s, recipe.copy(look = Look.NATURAL), photo.takenAt).asImageBitmap()
+        }
+    }
+    val started = before != null
+    LaunchedEffect(photo, grading, started) {
+        if (!grading || !started) return@LaunchedEffect
+        do {
+            sweep.snapTo(0f)
+            sweep.animateTo(1f, tween(800, easing = LinearEasing))
+        } while (!graded)
+        revealing = true
+        sweep.snapTo(0f)
+        sweep.animateTo(1f, tween(1300, easing = FastOutSlowInEasing))
+        grading = false
     }
 
     // AI grading picked now, or on a photo it has never seen.
     LaunchedEffect(photo, recipe.look) {
-        val full = runCatching { complete(photo, recipe) }.getOrNull() ?: return@LaunchedEffect
-        if (full.mood != recipe.mood) { recipe = recipe.copy(mood = full.mood); store.setRecipe(photo, recipe) }
+        val full = runCatching { complete(photo, recipe) }.getOrNull()
+        if (full == null) {
+            // Unreadable to the model: grade without knowing what it is, and save nothing.
+            if (recipe.look == Look.AI && recipe.mood == null) recipe = recipe.copy(mood = Mood.NEUTRAL)
+        } else if (full.mood != recipe.mood) { recipe = recipe.copy(mood = full.mood); store.setRecipe(photo, recipe) }
     }
 
     fun work(block: suspend () -> Unit) {
@@ -96,7 +143,10 @@ fun EditScreen(photo: Photo, store: PhotoStore, complete: suspend (Photo, Recipe
         }
     }
 
-    EditLayout(image, recipe, busy, onChange = { recipe = it; store.setRecipe(photo, it) }, onClose = onClose,
+    val reveal = before?.takeIf { grading }?.let { Grading(it, sweep.value, revealing) }
+    // Choosing by hand ends the show.
+    // Until the untouched picture is ready show nothing: not the grade before the bar paints it.
+    EditLayout(image.takeUnless { grading && reveal == null }, recipe, busy || grading, grading = reveal, onChange = { grading = false; recipe = it; store.setRecipe(photo, it) }, onClose = onClose,
         onDelete = { confirmDelete = true },
         onShare = {
             work {
@@ -125,7 +175,7 @@ fun EditScreen(photo: Photo, store: PhotoStore, complete: suspend (Photo, Recipe
 @Composable
 fun EditLayout(
     image: ImageBitmap?, recipe: Recipe, busy: Boolean, onChange: (Recipe) -> Unit,
-    onClose: () -> Unit, onDelete: () -> Unit, onShare: () -> Unit, onSave: () -> Unit,
+    onClose: () -> Unit, onDelete: () -> Unit, onShare: () -> Unit, onSave: () -> Unit, grading: Grading? = null,
 ) = Column(Modifier.fillMaxSize().background(Ink).systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
     Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
         IconBtn(R.drawable.ic_back, R.string.back, active = false, onClick = onClose)
@@ -135,9 +185,47 @@ fun EditLayout(
         Button(onSave, enabled = !busy) { Text(stringResource(R.string.save_copy)) }
     }
     Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), Alignment.Center) {
-        if (image != null) Image(image, stringResource(R.string.photo), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        if (grading != null) GradingView(grading, image, recipe.mood)
+        else if (image != null) Image(image, stringResource(R.string.photo), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         else CircularProgressIndicator()
     }
     LookPicker(recipe, onChange = onChange)
     Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { FrameOptions(recipe, onChange) }
+}
+
+/**
+ * The automatic grade while it happens.
+ *
+ * @property sweep where the bar is, from the top (0) to the bottom (1) of the picture
+ * @property revealing the bar is painting the grade; before that it is only looking
+ */
+class Grading(val before: ImageBitmap, val sweep: Float, val revealing: Boolean)
+
+@Composable
+private fun GradingView(grading: Grading, after: ImageBitmap?, mood: Mood?) {
+    val before = grading.before
+    Box(Modifier.aspectRatio(before.width / before.height.toFloat()), Alignment.TopCenter) {
+        val label = stringResource(R.string.photo)
+        Canvas(Modifier.fillMaxSize().semantics { contentDescription = label }) {
+            val whole = IntSize(size.width.roundToInt(), size.height.roundToInt())
+            val y = size.height * grading.sweep
+            drawImage(before, dstSize = whole, filterQuality = FilterQuality.Medium)
+            if (grading.revealing && after != null) clipRect(bottom = y) {
+                drawImage(after, dstSize = whole, filterQuality = FilterQuality.Medium)
+            }
+            // The same bar that looks for the shot.
+            val band = 90.dp.toPx()
+            clipRect {
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, Shell.copy(alpha = 0.35f)), y - band, y),
+                    Offset(0f, y - band), Size(size.width, band))
+                drawLine(Shell, Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
+            }
+        }
+        val name = stringResource(R.string.look_ai)
+        Text(
+            if (grading.revealing && mood != null) name + " · " + stringResource(mood.label) else "$name…",
+            Modifier.padding(12.dp).background(Color(0xB3101114), RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 9.dp),
+            color = Foam, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+        )
+    }
 }
