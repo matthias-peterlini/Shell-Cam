@@ -1,147 +1,149 @@
 <div align="center">
 
-<img src="docs/logo.svg" width="112" alt="Logo di Shell Cam">
+<img src="docs/logo.svg" width="112" alt="Shell Cam logo">
 
 # Shell Cam
 
-**La fotocamera Android che ti dice dove puntare.**
+**The Android camera that tells you where to point.**
 
-Tocca la perla, segui il riquadro, scatta la foto migliore della scena.<br>
-Libera, gratuita, completamente offline.
+Tap the pearl, follow the frame, take the best photo in the scene.<br>
+Open source, free, fully offline.
 
 [![Release](https://img.shields.io/github/v/release/matthias-peterlini/Shell-Cam?color=F3C9B5&label=release)](https://github.com/matthias-peterlini/Shell-Cam/releases/latest)
 [![Build](https://github.com/matthias-peterlini/Shell-Cam/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/matthias-peterlini/Shell-Cam/actions/workflows/build.yml)
-[![Licenza](https://img.shields.io/badge/licenza-Apache%202.0-blue)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 
-### [⬇ Scarica l'APK](https://github.com/matthias-peterlini/Shell-Cam/releases/latest)
+### [⬇ Download the APK](https://github.com/matthias-peterlini/Shell-Cam/releases/latest)
 
-[English](README.en.md)
+[Italiano](README.it.md)
 
 </div>
 
-| Segui il riquadro | Agganciato! | Scegli uno stile | Rifinisci |
+| Follow the frame | Locked! | Pick a look | Finish it |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/mira.jpg" width="200" alt="Il coach mostra il riquadro da raggiungere e dice: Spostati a destra"> | <img src="docs/aggancio.jpg" width="200" alt="Inquadratura raggiunta e zoom applicato"> | <img src="docs/stili.jpg" width="200" alt="Stile bianco e nero visibile dal vivo"> | <img src="docs/modifica.jpg" width="200" alt="Foto con cornice istantanea e data"> |
+| <img src="docs/aim.jpg" width="200" alt="The coach shows the frame to reach and which way to move"> | <img src="docs/locked.jpg" width="200" alt="Framing reached, zoom applied"> | <img src="docs/looks.jpg" width="200" alt="AI grading, live in the viewfinder"> | <img src="docs/edit.jpg" width="200" alt="Photo with instant frame and date"> |
 
 <div align="center">
 
-**AI grading: prima e dopo**
+**AI grading: before and after**
 
-<img src="docs/grading.jpg" width="720" alt="Due foto prima e dopo AI grading">
+<img src="docs/grading.jpg" width="720" alt="Two photos before and after AI grading">
 
 </div>
 
-## Come si usa
+## How to use it
 
-1. **Tocca la perla.** Shell Cam guarda la scena e sceglie l'inquadratura migliore.
-2. **Porta il puntino nel cerchio.** Il riquadro resta agganciato alla scena mentre muovi il telefono.
-3. **Scatta.** Quando sei allineato, il telefono vibra e zooma da solo. Se vuoi, scatta anche.
+1. **Tap the pearl.** Shell Cam looks at the scene and picks the best framing.
+2. **Bring the dot into the circle.** The frame sticks to the scene while you move the phone.
+3. **Shoot.** Once you are aligned, the phone vibrates and zooms by itself. It can take the photo too, if you like.
 
-Vuoi decidere tu? **Tocca il soggetto** nel mirino: il coach compone attorno a quello, qualunque cosa sia.
-Non ti convince? *Un'altra idea* propone un'inquadratura diversa. Tieni premuto per mettere solo a fuoco.
+Want to decide yourself? **Tap the subject** in the viewfinder: the coach composes around it, whatever it is.
+Not convinced? *Another idea* suggests a different framing. Press and hold to focus only.
 
-## Cosa c'è dentro
+## Features
 
-- 🎯 **Coach** – fino a 3 idee per scena: classica, primo piano o soggetto che respira, ognuna con il suo perché
-- 🔭 **Zoom preciso** – per i soggetti lontani ti avvicina in due tempi, fino a 10×, e mette a fuoco il soggetto
-- 💬 **Dice cosa vede** – "Tazza di caffè al bar", "Capra nel bosco". Se non è sicura, tace
-- 👆 **Tocca il soggetto** – un fiore, una statua, un cucchiaino: scegli tu attorno a cosa comporre
-- 🧠 **Modello aggiuntivo** – facoltativo, per riconoscere meglio qualsiasi soggetto
-- 🎨 **AI grading** – il color grading lo fa l'app: riconosce che foto è (ritratto, cibo, tramonto, notte…) e ne regola luce,
-  contrasto e colori, senza rovinare la pelle
-- 🎞️ **10 stili** – intensità regolabile, visibili dal vivo prima di scattare
-- 🖼️ **Cornici e data** – bianca, scura, istantanea
-- ♻️ **Originale intatto** – cambi stile e cornice quando vuoi
-- ⏱️ **Serie** – da 2 a 20 foto, una ogni 1–10 secondi
-- 📐 **Griglia e livella**, flash, zoom, fotocamera frontale, tasti volume per scattare
-- 🔒 **Privacy vera** – niente account, pubblicità o statistiche. L'app non ha nemmeno il permesso di usare Internet
+- 🎯 **Coach** – up to 3 ideas per scene: classic, close-up or a subject with room to breathe, each with the reason behind it
+- 🔭 **Precise zoom** – for distant subjects it takes you closer in two steps, up to 10×, and focuses on the subject
+- 💬 **Says what it sees** – "Cup of coffee at the café", "Goat in the forest". When unsure, it stays silent
+- 👆 **Tap the subject** – a flower, a statue, a teaspoon: you choose what to compose around
+- 🧠 **Extra model** – optional, to recognise any subject better
+- 🎨 **AI grading** – the app does the colour grading: it recognises the kind of photo (portrait, food, sunset, night…) and adjusts
+  light, contrast and colour, going easy on skin tones
+- 🎞️ **10 looks** – adjustable strength, live before you shoot
+- 🖼️ **Frames and date** – white, dark, instant
+- ♻️ **Untouched original** – change look and frame whenever you want
+- ⏱️ **Series** – 2 to 20 photos, one every 1–10 seconds
+- 📐 **Grid and level**, flash, zoom, front camera, volume keys as shutter
+- 🔒 **Real privacy** – no account, ads or analytics. The app does not even have permission to use the Internet
 
-## Installazione
+The interface is in English, and in Italian on phones set to Italian.
 
-Dalla [pagina della release](https://github.com/matthias-peterlini/Shell-Cam/releases/latest) scarica il file adatto,
-aprilo sul telefono e consenti l'installazione da questa origine.
+## Install
 
-| File | Per chi |
+Download the right file from the [release page](https://github.com/matthias-peterlini/Shell-Cam/releases/latest),
+open it on your phone and allow installation from that source.
+
+| File | For |
 | --- | --- |
-| `arm64-v8a` | Quasi tutti i telefoni recenti |
-| `armeabi-v7a` | Telefoni più vecchi a 32 bit |
-| `universal` | Se non sai quale scegliere (più pesante) |
+| `arm64-v8a` | Almost all recent phones |
+| `armeabi-v7a` | Older 32-bit phones |
+| `universal` | If you don't know which to pick (larger) |
 
 > [!NOTE]
-> Shell Cam è giovane: motore e interfaccia hanno test automatici, ma l'app va ancora provata su tanti telefoni diversi.
-> Se qualcosa non va, [apri una segnalazione](https://github.com/matthias-peterlini/Shell-Cam/issues) con il modello del telefono.
+> Shell Cam is young: the engine and the interface have automated tests, but the app still needs trying on many different phones.
+> If something is wrong, [open an issue](https://github.com/matthias-peterlini/Shell-Cam/issues) and mention your phone model.
 
-## Modello aggiuntivo
+## Extra model
 
-L'app riconosce da sola volti, persone, animali e gli oggetti più comuni. Per tutto il resto puoi installare un modello che
-trova il soggetto principale di qualsiasi scena:
+Out of the box the app recognises faces, people, animals and the most common objects. For everything else you can install a model
+that finds the main subject of any scene:
 
-1. In **Impostazioni → Modello aggiuntivo per il soggetto** tocca *Scarica*: il file lo scarica il browser, perché Shell Cam non usa Internet.
-2. Torna nell'app, tocca *Installa da file* e scegli il file. Shell Cam lo prova e lo attiva solo se funziona.
+1. In **Settings**, under the extra subject model, tap *Download*: your browser fetches the file, because Shell Cam does not use the Internet.
+2. Back in the app, tap *Install from file* and pick the file. Shell Cam tests it and turns it on only if it works.
 
-| Modello | Peso | Quando |
+| Model | Size | When |
 | --- | --- | --- |
-| [U²-Net piccolo](https://huggingface.co/wasi-master/u2netp-tflite) | 4,6 MB | Consigliato |
-| [U²-Net completo](https://huggingface.co/litert-community/U-2-Net) | 88 MB | Più preciso ma più lento, per telefoni potenti |
+| [U²-Net small](https://huggingface.co/wasi-master/u2netp-tflite) | 4.6 MB | Recommended |
+| [U²-Net full](https://huggingface.co/litert-community/U-2-Net) | 88 MB | More accurate but slower, for powerful phones |
 
-Vanno bene anche altri modelli `.tflite` di *salient object detection*: un'immagine RGB `float32` in ingresso (normalizzazione
-ImageNet, da 64 a 1024 pixel per lato) e una mappa del soggetto della stessa dimensione in uscita.
+Other `.tflite` *salient object detection* models work too: one `float32` RGB image in (ImageNet normalisation, 64 to 1024 pixels
+per side) and a subject map of the same size out.
 
-## Come funziona
+## How it works
 
 ```mermaid
 flowchart LR
-    A[Fotogramma] --> B[Volti, persone,<br>animali, cibo, oggetti]
-    A --> C[Mappa di ciò che<br>attira l'occhio]
-    B --> D[Centinaia di<br>inquadrature a punteggio]
+    A[Camera frame] --> B[Faces, people,<br>animals, food, objects]
+    A --> C[Map of what<br>catches the eye]
+    B --> D[Hundreds of<br>scored framings]
     C --> D
-    D --> E[Riquadro agganciato<br>alla scena]
-    E --> F[Zoom e scatto]
+    D --> E[Frame locked<br>to the scene]
+    E --> F[Zoom and shoot]
 ```
 
-- **Rilevamento** – BlazeFace ed EfficientDet-Lite0 girano sul telefono tramite MediaPipe. Una mappa di salienza classica
-  copre le scene che i modelli non conoscono. Quando tocchi il soggetto, MagicTouch ne ricava il contorno.
-- **Composizione** – ogni inquadratura riceve un punteggio: regola dei terzi, spazio sopra la testa, dimensione del soggetto,
-  soggetti tagliati, distrazioni ai bordi, zoom eccessivo.
-- **Descrizione** – TinyCLIP confronta l'immagine con circa 290 soggetti e 60 luoghi scelti da noi. Per aggiungere parole
-  basta modificare [`tools/subjects.tsv`](tools/subjects.tsv) o [`tools/scenes.tsv`](tools/scenes.tsv) e rilanciare
-  [`tools/build_describer.py`](tools/build_describer.py).
-- **AI grading** – lo stesso modello sceglie fra 9 tipi di foto ([`tools/moods.tsv`](tools/moods.tsv)); esposizione, contrasto e
-  dominante sono misurati sulla singola foto. Ne nasce una tabella colore 3D su misura, che il mirino anticipa dal vivo.
-- **Mira** – ogni fotogramma è confrontato con quello analizzato all'inizio, così il riquadro non va alla deriva.
+- **Detection** – BlazeFace and EfficientDet-Lite0 run on the phone through MediaPipe. A classic saliency map covers the scenes
+  the models don't know. When you tap the subject, MagicTouch finds its outline.
+- **Composition** – every framing gets a score: rule of thirds, headroom, subject size, cut-off subjects, distractions at the
+  edges, excessive zoom.
+- **Description** – TinyCLIP compares the picture with about 290 subjects and 60 places from a hand-written list. To add words, edit
+  [`tools/subjects.tsv`](tools/subjects.tsv) or [`tools/scenes.tsv`](tools/scenes.tsv) and run
+  [`tools/build_describer.py`](tools/build_describer.py) again.
+- **AI grading** – the same model picks one of 9 kinds of photo ([`tools/moods.tsv`](tools/moods.tsv)); exposure, contrast and
+  colour cast are measured on each photo. The result is a tailor-made 3D colour table, previewed live in the viewfinder.
+- **Aiming** – every frame is compared with the one analysed at the start, so the target does not drift.
 
-## Compilare
+## Build
 
-Servono JDK 17 o successivo e l'SDK Android 36.
+You need JDK 17 or later and Android SDK 36.
 
 ```sh
 git clone https://github.com/matthias-peterlini/Shell-Cam.git
 cd Shell-Cam
 ./gradlew :app:assembleDebug                      # APK in app/build/outputs/apk/debug
-./gradlew :core:test :app:testDebugUnitTest       # test
+./gradlew :core:test :app:testDebugUnitTest       # tests
 ```
 
-| Modulo | Contenuto |
+| Module | Contents |
 | --- | --- |
-| [`core`](core) | Motore in Kotlin puro, senza Android: composizione, tracciamento, stili |
-| [`app`](app) | App Android: CameraX, MediaPipe, Jetpack Compose |
+| [`core`](core) | Engine in pure Kotlin, no Android: composition, tracking, looks, grading |
+| [`app`](app) | Android app: CameraX, MediaPipe, Jetpack Compose |
 
-Per firmare la release crea `keystore.properties` con `storeFile`, `alias` e `password`: è già escluso da Git.
+To sign the release, create `keystore.properties` with `storeFile`, `alias` and `password`: Git already ignores it.
 
-## Prossimi passi
+## Next steps
 
-- [ ] Coach anche con il telefono in orizzontale
-- [ ] Modello estetico addestrato al posto delle sole regole
-- [ ] Riquadro stabile anche ruotando molto il telefono
+- [ ] Coach with the phone held horizontally too
+- [ ] A trained aesthetic model instead of rules alone
+- [ ] A steady frame even when the phone turns a lot
 
-Idee e pull request sono benvenute.
+Ideas and pull requests are welcome.
 
-## Licenza e crediti
+## License and credits
 
-[Apache 2.0](LICENSE) © 2026 Matthias Peterlini. I modelli in `app/src/main/assets` sono di Google MediaPipe (Apache 2.0).
-Le descrizioni usano [TinyCLIP](https://huggingface.co/wkcn/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M) di Microsoft (MIT).
-U²-Net, scaricabile a parte, è di Xuebin Qin e altri (Apache 2.0). La foto del caffè nelle schermate è di Rachel Michetti (CC0), razzo di SpaceX (CC0).
+[Apache 2.0](LICENSE) © 2026 Matthias Peterlini. The models in `app/src/main/assets` are by Google MediaPipe (Apache 2.0).
+Descriptions and AI grading use Microsoft's [TinyCLIP](https://huggingface.co/wkcn/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M) (MIT).
+U²-Net, a separate download, is by Xuebin Qin and others (Apache 2.0). Coffee photo by Rachel Michetti (CC0), rocket photo by SpaceX (CC0).
 
-Ispirata all'idea di [Pearl Camera](https://pearl.camera/) per iPhone. Progetto indipendente, non affiliato, senza codice né
-grafica in comune.
+Inspired by the idea of [Pearl Camera](https://pearl.camera/) for iPhone. An independent project, not affiliated, sharing no code or
+artwork.
