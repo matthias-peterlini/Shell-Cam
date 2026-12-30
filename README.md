@@ -16,8 +16,6 @@ Open source, free, fully offline.
 
 ### [⬇ Download the APK](https://github.com/matthias-peterlini/Shell-Cam/releases/latest)
 
-[Italiano](README.it.md)
-
 </div>
 
 | Follow the frame | Locked! | Pick a look | Finish it |
