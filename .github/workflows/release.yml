@@ -1,0 +1,66 @@
+# Builds, signs and publishes the version written in app/build.gradle.kts.
+# Start it by hand: Actions > Release > Run workflow.
+#
+# Repository secrets it needs:
+#   SIGNING_KEY       the .jks keystore, base64 encoded
+#   SIGNING_PASSWORD  its password
+name: Release
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      # Android only installs an update signed with the same key as the version before.
+      CERTIFICATE: f4be4e794fd9853e81acb8d449ab61707138544a0aed07a6c2a3218ae3228b04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that everything is ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          fail() { echo "::error::$1"; exit 1; }
+          [ -n "$version" ] || fail "No versionName in app/build.gradle.kts"
+          [ -n "$SIGNING_KEY" ] || fail "Add the SIGNING_KEY secret in Settings > Secrets and variables > Actions"
+          [ -n "$SIGNING_PASSWORD" ] || fail "Add the SIGNING_PASSWORD secret in Settings > Secrets and variables > Actions"
+          [ -f "docs/releases/$version.md" ] || fail "Write the release notes in docs/releases/$version.md"
+          if gh release view "v$version" > /dev/null 2>&1; then fail "v$version is already published: raise versionCode and versionName"; fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Test
+        run: ./gradlew :core:test :app:testDebugUnitTest
+      - name: Build and sign
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          trap 'rm -f keystore.properties "$RUNNER_TEMP/release.jks"' EXIT
+          printf '%s' "$SIGNING_KEY" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/release.jks"
+          printf 'storeFile=%s\nalias=shellcam\npassword=%s\n' "$RUNNER_TEMP/release.jks" "$SIGNING_PASSWORD" > keystore.properties
+          ./gradlew :app:assembleRelease
+      - name: Collect the files
+        run: |
+          mkdir out
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          for abi in arm64-v8a armeabi-v7a universal; do
+            apk="out/ShellCam-$VERSION-$abi.apk"
+            cp "app/build/outputs/apk/release/app-$abi-release.apk" "$apk"
+            "$apksigner" verify --print-certs "$apk" | grep -q "SHA-256 digest: $CERTIFICATE" || { echo "::error::$apk is not signed with the usual key"; exit 1; }
+          done
+          cd out && sha256sum ./*.apk | sed 's# \./# #' > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" out/* --target "$GITHUB_SHA" --title "Shell Cam $VERSION" \
+            --notes-file "docs/releases/$VERSION.md" --latest

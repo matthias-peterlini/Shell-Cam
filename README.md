@@ -131,6 +131,9 @@ cd Shell-Cam
 
 To sign the release, create `keystore.properties` with `storeFile`, `alias` and `password`: Git already ignores it.
 
+To publish a version, raise `versionCode` and `versionName`, write its notes in [`docs/releases`](docs/releases) and start the
+[Release workflow](.github/workflows/release.yml): it tests, builds, signs and publishes.
+
 ## Next steps
 
 - [ ] Coach with the phone held horizontally too
